@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  min-height: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+::selection {
+  background: #5a201c;
+  color: #ffd2cc;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(55%) sepia(60%) saturate(500%) hue-rotate(320deg);
+}
