@@ -2,7 +2,15 @@ import { clarityScore, fetchCloudForecast, findBestWindow, buildForecastUrl } fr
 import { mockLocation, mockNight } from '../mocks'
 import type { CloudHour } from '../types'
 
-const clear = { cloudCover: 0, cloudCoverLow: 0, cloudCoverMid: 0, cloudCoverHigh: 0, visibility: 30000, relativeHumidity: 60 }
+const clear = {
+  cloudCover: 0,
+  cloudCoverLow: 0,
+  cloudCoverMid: 0,
+  cloudCoverHigh: 0,
+  visibility: 30000,
+  relativeHumidity: 60,
+  precipitationProbability: 0,
+}
 
 describe('clarityScore', () => {
   it('is 100 for a clear, dry, transparent sky', () => {
@@ -33,6 +41,7 @@ describe('clarityScore', () => {
 })
 
 function h(hourUtc: number, score: number): CloudHour {
+  // `clear` includes precipitationProbability: 0.
   return { ...clear, time: new Date(Date.UTC(2026, 11, 14, hourUtc)), score }
 }
 
@@ -50,6 +59,12 @@ describe('findBestWindow', () => {
   it('does not join hours across a gap in the data', () => {
     const w = findBestWindow([h(12, 90), h(14, 90)])
     expect(w!.end.getTime() - w!.start.getTime()).toBe(3_600_000)
+  })
+
+  it('never counts a likely-rain hour as good', () => {
+    const rainy = { ...h(13, 90), precipitationProbability: 60 }
+    const w = findBestWindow([h(12, 90), rainy, h(14, 90), h(15, 90)])
+    expect(w!.start).toEqual(new Date(Date.UTC(2026, 11, 14, 14)))
   })
 
   it('returns null when no hour is good enough', () => {
@@ -73,6 +88,7 @@ describe('fetchCloudForecast', () => {
       cloud_cover_high: times.map(() => 0),
       visibility: times.map(() => 24140),
       relative_humidity_2m: times.map(() => 70),
+      precipitation_probability: times.map((_, i) => (i === 20 ? 80 : i === 21 ? null : 5)),
     },
   }
 
@@ -89,7 +105,7 @@ describe('fetchCloudForecast', () => {
     expect(url.searchParams.get('latitude')).toBe('10.7769')
     expect(url.searchParams.get('longitude')).toBe('106.7009')
     expect(url.searchParams.get('hourly')).toBe(
-      'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,relative_humidity_2m',
+      'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,relative_humidity_2m,precipitation_probability',
     )
     expect(url.searchParams.get('current')).toBe('cloud_cover')
     expect(url.searchParams.get('timezone')).toBe('auto')
@@ -106,6 +122,9 @@ describe('fetchCloudForecast', () => {
     expect(hours).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
     expect(fc.hours[0]).toMatchObject({ cloudCover: 0, visibility: 24140, relativeHumidity: 70, score: 100 })
     expect(fc.hours.at(-1)!.score).toBe(0)
+    expect(fc.hours.find((x) => x.time.getUTCHours() === 20)!.precipitationProbability).toBe(80)
+    // Missing probability (e.g. beyond the model's range) reads as 0.
+    expect(fc.hours.find((x) => x.time.getUTCHours() === 21)!.precipitationProbability).toBe(0)
     expect(fc.bestWindow).toEqual({
       start: new Date(Date.UTC(2026, 11, 14, 11)),
       end: new Date(Date.UTC(2026, 11, 14, 16)),

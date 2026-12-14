@@ -151,6 +151,7 @@ function hour(iso: string, low: number, mid: number, high: number, score: number
     cloudCoverHigh: high,
     visibility: 24000,
     relativeHumidity: 78,
+    precipitationProbability: low > 50 ? 40 : 5,
     score,
   }
 }

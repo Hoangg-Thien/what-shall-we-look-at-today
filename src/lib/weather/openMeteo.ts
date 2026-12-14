@@ -12,14 +12,19 @@ const HOURLY = [
   'cloud_cover_high',
   'visibility',
   'relative_humidity_2m',
+  'precipitation_probability',
 ] as const
 
 const HOUR = 3_600_000
 
 /** Hours scoring at least this are "good" for findBestWindow. */
 export const GOOD_SCORE = 60
+/** Hours with at least this chance of rain are never "good". */
+export const RAIN_LIKELY = 50
 
-type Conditions = Omit<CloudHour, 'time' | 'score'>
+const isGood = (h: CloudHour) => h.score >= GOOD_SCORE && h.precipitationProbability < RAIN_LIKELY
+
+type Conditions = Omit<CloudHour, 'time' | 'score' | 'precipitationProbability'>
 
 /**
  * 0 (overcast) – 100 (perfectly clear).
@@ -37,21 +42,21 @@ export function clarityScore(c: Conditions): number {
 }
 
 /**
- * Longest run of consecutive hours scoring ≥ GOOD_SCORE; ties go to the
- * higher average. Null when no hour qualifies.
+ * Longest run of consecutive good hours (score ≥ GOOD_SCORE, rain chance
+ * under RAIN_LIKELY); ties go to the higher average. Null when none qualifies.
  */
 export function findBestWindow(hours: CloudHour[]): ViewingWindow | null {
   let best: { from: number; to: number; avg: number } | null = null
   let i = 0
   while (i < hours.length) {
-    if (hours[i].score < GOOD_SCORE) {
+    if (!isGood(hours[i])) {
       i++
       continue
     }
     let j = i
     while (
       j + 1 < hours.length &&
-      hours[j + 1].score >= GOOD_SCORE &&
+      isGood(hours[j + 1]) &&
       hours[j + 1].time.getTime() - hours[j].time.getTime() === HOUR
     ) {
       j++
@@ -128,7 +133,12 @@ export async function fetchCloudForecast(
       visibility: hourly.visibility[i] ?? 20000,
       relativeHumidity: hourly.relative_humidity_2m[i] ?? 70,
     }
-    hours.push({ time: new Date(t), ...conditions, score: clarityScore(conditions) })
+    hours.push({
+      time: new Date(t),
+      ...conditions,
+      precipitationProbability: hourly.precipitation_probability[i] ?? 0,
+      score: clarityScore(conditions),
+    })
   })
   return {
     hours,

@@ -82,10 +82,28 @@ describe('cloudVerdict', () => {
   })
 
   it('averages cloud cover over the night and names it', () => {
-    expect(cloudVerdict(withCover([0, 10, 20, 30]))).toEqual({ averageCloud: 15, label: 'Trời quang' })
-    expect(cloudVerdict(withCover([30, 40]))).toEqual({ averageCloud: 35, label: 'Ít mây' })
-    expect(cloudVerdict(withCover([50, 70]))).toEqual({ averageCloud: 60, label: 'Nhiều mây' })
-    expect(cloudVerdict(withCover([90, 100]))).toEqual({ averageCloud: 95, label: 'Mây kín' })
+    expect(cloudVerdict(withCover([0, 10, 20, 30]))).toMatchObject({ averageCloud: 15, label: 'Trời quang' })
+    expect(cloudVerdict(withCover([30, 40]))).toMatchObject({ averageCloud: 35, label: 'Ít mây' })
+    expect(cloudVerdict(withCover([50, 70]))).toMatchObject({ averageCloud: 60, label: 'Nhiều mây' })
+    expect(cloudVerdict(withCover([90, 100]))).toMatchObject({ averageCloud: 95, label: 'Mây kín' })
+  })
+
+  it('reports the rainiest hour', () => {
+    const fc = {
+      ...mockCloudForecast,
+      hours: mockCloudForecast.hours.map((h, i) => ({ ...h, precipitationProbability: i === 3 ? 70 : 10 })),
+    }
+    expect(cloudVerdict(fc)!.rain).toEqual({ probability: 70, time: mockCloudForecast.hours[3].time })
+  })
+
+  it('heads the summary with rain when it is likely', () => {
+    const fc = {
+      ...mockCloudForecast,
+      bestWindow: null,
+      hours: mockCloudForecast.hours.map((h) => ({ ...h, precipitationProbability: 65 })),
+    }
+    const s = summarizeTonight({ night: mockNight, planets: mockPlanets, moon: mockMoon, forecast: fc, timeZone: tz })
+    expect(s.headline).toBe('Có thể mưa tối nay')
   })
 
   it('returns null without forecast hours', () => {

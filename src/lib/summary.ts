@@ -59,6 +59,7 @@ export function summarizeTonight(input: {
   const overcast = !!forecast && !forecast.bestWindow && forecast.hours.length > 0
   let headline: string
   if (forecast?.bestWindow) headline = `Trời quang từ ${t(forecast.bestWindow.start)} đến ${t(forecast.bestWindow.end)}`
+  else if ((cloudVerdict(forecast)?.rain?.probability ?? 0) >= RAIN_HEADLINE) headline = 'Có thể mưa tối nay'
   else if (overcast) headline = 'Nhiều mây cả đêm'
   else headline = `Trời tối từ ${t(night.darkStart)} đến ${t(night.darkEnd)}`
 
@@ -90,12 +91,19 @@ export interface CloudVerdict {
   /** Mean total cloud cover over the night's hours, whole %. */
   averageCloud: number
   label: 'Trời quang' | 'Ít mây' | 'Nhiều mây' | 'Mây kín'
+  /** The hour with the highest chance of rain, or null if no hour has any. */
+  rain: { probability: number; time: Date } | null
 }
+
+/** Rain chance at or above which the summary leads with rain. */
+const RAIN_HEADLINE = 50
 
 /** How cloudy the night is overall, or null without forecast hours. */
 export function cloudVerdict(forecast: CloudForecast | null): CloudVerdict | null {
   if (!forecast || forecast.hours.length === 0) return null
   const averageCloud = Math.round(forecast.hours.reduce((s, h) => s + h.cloudCover, 0) / forecast.hours.length)
   const label = averageCloud < 20 ? 'Trời quang' : averageCloud < 45 ? 'Ít mây' : averageCloud < 70 ? 'Nhiều mây' : 'Mây kín'
-  return { averageCloud, label }
+  const wettest = forecast.hours.reduce((a, b) => (b.precipitationProbability > a.precipitationProbability ? b : a))
+  const rain = wettest.precipitationProbability > 0 ? { probability: wettest.precipitationProbability, time: wettest.time } : null
+  return { averageCloud, label, rain }
 }

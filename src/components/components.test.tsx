@@ -32,6 +32,8 @@ describe('CloudTimeline', () => {
     expect(screen.getByText('Ít mây')).toBeInTheDocument()
     expect(screen.getByText(/Quang nhất 21:00–01:00/)).toBeInTheDocument()
     expect(screen.getByText(/Bây giờ: mây 62%/)).toBeInTheDocument()
+    // Mock rain chance peaks at 40% in the 03:00 hour.
+    expect(screen.getByText(/Khả năng mưa cao nhất 40% lúc 03:00/)).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Mây theo giờ' })).getAllByRole('listitem')).toHaveLength(
       mockCloudForecast.hours.length,
     )

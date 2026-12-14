@@ -47,23 +47,32 @@ export function CloudTimeline({ forecast, loading, error, timeZone, showCurrent 
           </p>
           <p className="mt-3 text-ink">
             {best ? `Quang nhất ${t(best.start)}–${t(best.end)}.` : 'Không có giờ nào quang hẳn.'}
+            {' '}
+            {verdict.rain && verdict.rain.probability >= 20
+              ? `Khả năng mưa cao nhất ${verdict.rain.probability}% lúc ${t(verdict.rain.time)}.`
+              : 'Gần như không mưa.'}
             {showCurrent && forecast.current && (
               <span className="text-muted"> Bây giờ: mây {Math.round(forecast.current.cloudCover)}%.</span>
             )}
           </p>
 
-          <ul className="mt-5 flex h-24 items-end gap-[3px]" aria-label="Mây theo giờ">
+          <ul className="mt-6 flex h-24 items-end gap-[3px]" aria-label="Mây theo giờ">
             {forecast.hours.map((h) => (
               <li
                 key={h.time.getTime()}
-                aria-label={`${t(h.time)}: mây ${h.cloudCover}%`}
-                title={`${t(h.time)}: mây ${h.cloudCover}%`}
+                aria-label={`${t(h.time)}: mây ${h.cloudCover}%, mưa ${h.precipitationProbability}%`}
+                title={`${t(h.time)}: mây ${h.cloudCover}%, mưa ${h.precipitationProbability}%`}
                 className="relative flex h-full flex-1 items-end rounded-[3px] bg-raised/70"
               >
                 <div
                   className={`w-full rounded-[3px] ${inBest(h.time) ? 'bg-accent' : 'bg-cloud/80'}`}
                   style={{ height: `${Math.max(4, h.cloudCover)}%` }}
                 />
+                {h.precipitationProbability >= 50 && (
+                  <svg aria-hidden viewBox="0 0 8 10" className="absolute -top-3 left-1/2 h-2.5 w-2 -translate-x-1/2 fill-cloud">
+                    <path d="M4 0C4 0 0 5 0 7a4 4 0 0 0 8 0C8 5 4 0 4 0z" />
+                  </svg>
+                )}
               </li>
             ))}
           </ul>
@@ -75,7 +84,7 @@ export function CloudTimeline({ forecast, loading, error, timeZone, showCurrent 
             ))}
           </div>
           <p className="mt-3 text-xs text-muted">
-            Cột càng cao càng nhiều mây.{best && ' Cột nổi bật là khung giờ quang nhất.'}
+            Cột càng cao càng nhiều mây; giọt nước là giờ dễ mưa.{best && ' Cột màu vàng là khung giờ quang nhất.'}
           </p>
         </>
       )}

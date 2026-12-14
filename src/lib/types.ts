@@ -194,6 +194,8 @@ export interface CloudHour {
   visibility: number
   /** Relative humidity at 2 m, %. */
   relativeHumidity: number
+  /** Chance of rain in this hour, %. 0 when the model gives none. */
+  precipitationProbability: number
   /** 0 (overcast) – 100 (perfectly clear), from clarityScore(). */
   score: number
 }
