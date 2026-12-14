@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   PRESET_LOCATIONS,
   samePlace,
@@ -48,6 +48,7 @@ export function LocationPicker({
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const panelId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const trimmed = query.trim()
   const { latitude, longitude } = location
@@ -121,29 +122,46 @@ export function LocationPicker({
             <label htmlFor={`${panelId}-q`} className="text-sm text-muted">
               Tìm địa điểm cụ thể: đồi, bãi biển, phường, khu cắm trại…
             </label>
-            <input
-              id={`${panelId}-q`}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ví dụ: đồi chè Cầu Đất"
-              autoComplete="off"
-              className="mt-1 w-full rounded-xl border border-line bg-night px-3 py-2.5 text-ink placeholder:text-faint focus:border-accent focus:outline-none"
-            />
+            <div className="relative mt-1">
+              <input
+                ref={inputRef}
+                id={`${panelId}-q`}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Ví dụ: đồi chè Cầu Đất"
+                autoComplete="off"
+                className="w-full rounded-xl border border-line bg-night py-2.5 pl-3 pr-11 text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Xóa tìm kiếm"
+                  className={`absolute inset-y-0 right-0 w-11 rounded-xl text-2xl text-muted hover:text-ink ${focusRing}`}
+                  onClick={() => {
+                    setQuery('')
+                    setFound(null)
+                    inputRef.current?.focus()
+                  }}
+                >
+                  ×
+                </button>
+              )}
+            </div>
             {searching && <p className="mt-2 text-sm text-muted">Đang tìm…</p>}
             {results?.error && <p className="mt-2 text-sm text-accent">{results.error}</p>}
             {results && !results.error && results.results.length === 0 && (
               <p className="mt-2 text-sm text-muted">Không thấy “{trimmed}”. Thử tên ngắn hơn hoặc thêm tên tỉnh.</p>
             )}
             {results && results.results.length > 0 && (
-              <ul className="mt-2 divide-y divide-line">
+              <ul className="mt-2 max-h-[min(16rem,40dvh)] divide-y divide-line overflow-y-auto overscroll-contain">
                 {results.results.map((p, i) => (
                   <li key={`${p.latitude},${p.longitude},${i}`}>
                     <button
                       type="button"
                       disabled={!!busy}
                       onClick={() => run(`place-${i}`, () => resolve(p))}
-                      className={`w-full py-2 text-left hover:bg-raised disabled:opacity-60 ${focusRing}`}
+                      className={`w-full break-words py-2 text-left -outline-offset-2 hover:bg-raised disabled:opacity-60 ${focusRing}`}
                     >
                       <span className="block text-ink">{busy === `place-${i}` ? `${p.name}…` : p.name}</span>
                       {p.detail && <span className="block text-sm text-muted">{p.detail}</span>}

@@ -37,6 +37,22 @@ describe('LocationPicker', () => {
     vi.useRealTimers()
   })
 
+  it('clears the search and refocuses the input without changing location', async () => {
+    const onChange = vi.fn()
+    const search = async () => [{ name: 'Cầu Đất', detail: 'Lâm Đồng', latitude: 11.88, longitude: 108.56 }]
+    render(<LocationPicker location={mockLocation} onChange={onChange} search={search} />)
+    fireEvent.click(screen.getByRole('button', { name: /TP. Hồ Chí Minh/ }))
+    const input = screen.getByRole('searchbox')
+    fireEvent.change(input, { target: { value: 'cau dat' } })
+    expect(await screen.findByText('Cầu Đất')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tìm kiếm' }))
+    expect(input).toHaveValue('')
+    expect(input).toHaveFocus()
+    expect(screen.queryByText('Cầu Đất')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Xóa tìm kiếm' })).toBeNull()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('shows a geolocation error', async () => {
     const locate = vi.fn(async () => {
       throw new Error('Bạn chưa cho phép truy cập vị trí.')

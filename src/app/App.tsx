@@ -81,7 +81,7 @@ export default function App() {
   const shareText = `${nightName} ở ${location.name}: ${summary.headline.toLowerCase()}.`
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-16 pt-5 sm:px-8">
+    <div className="mx-auto max-w-3xl px-5 pb-16 pt-8 sm:px-8">
       <header className="relative flex items-start justify-between gap-3">
         <LocationPicker favorites={favorites} location={location} onChange={changeLocation} />
         <div className="flex shrink-0 flex-col items-end gap-2">
