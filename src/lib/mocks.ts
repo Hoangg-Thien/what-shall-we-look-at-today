@@ -35,6 +35,7 @@ export const mockPlanets: PlanetVisibility[] = [
     peak: { time: t('2026-12-14T19:30:00Z'), altitude: 72, azimuth: 175 },
     magnitude: -2.6,
     constellation: 'Cancer',
+    when: 'night',
     visible: true,
   },
   {
@@ -45,6 +46,7 @@ export const mockPlanets: PlanetVisibility[] = [
     peak: { time: t('2026-12-14T11:46:00Z'), altitude: 55, azimuth: 235 },
     magnitude: 1.0,
     constellation: 'Pisces',
+    when: 'night',
     visible: true,
   },
   {
@@ -55,6 +57,7 @@ export const mockPlanets: PlanetVisibility[] = [
     peak: { time: t('2026-12-14T22:44:00Z'), altitude: 58, azimuth: 120 },
     magnitude: 0.6,
     constellation: 'Leo',
+    when: 'night',
     visible: true,
   },
   {
@@ -65,6 +68,7 @@ export const mockPlanets: PlanetVisibility[] = [
     peak: { time: t('2026-12-14T22:44:00Z'), altitude: 18, azimuth: 112 },
     magnitude: -4.6,
     constellation: 'Libra',
+    when: 'night',
     visible: true,
   },
   {
@@ -75,6 +79,7 @@ export const mockPlanets: PlanetVisibility[] = [
     peak: { time: t('2026-12-14T22:44:00Z'), altitude: -6, azimuth: 115 },
     magnitude: -0.4,
     constellation: 'Scorpius',
+    when: null,
     visible: false,
   },
 ]

@@ -62,13 +62,19 @@ export function summarizeTonight(input: {
   else if (overcast) headline = 'Nhiều mây cả đêm'
   else headline = `Trời tối từ ${t(night.darkStart)} đến ${t(night.darkEnd)}`
 
-  const visible = planets.filter((p) => p.visible).sort((a, b) => a.magnitude - b.magnitude)
-  const names = listVi(visible.map((p) => p.name))
-  const planetLine = visible.length
-    ? overcast
-      ? `Nếu mây tan, sẽ thấy ${names}.`
-      : `Thấy được ${names}.`
-    : 'Không có hành tinh nào lên cao trong lúc trời tối.'
+  const byBrightness = (a: PlanetVisibility, b: PlanetVisibility) => a.magnitude - b.magnitude
+  const dark = planets.filter((p) => p.when === 'night').sort(byBrightness)
+  const twilight = planets.filter((p) => p.when === 'evening-twilight' || p.when === 'morning-twilight').sort(byBrightness)
+  const twilightText = listVi(
+    twilight.map((p) => `${p.name} lúc ${p.when === 'evening-twilight' ? 'chạng vạng tối' : 'chạng vạng sáng'}`),
+  )
+  const seen = dark.length ? listVi(dark.map((p) => p.name)) : ''
+  let planetLine: string
+  if (!dark.length && !twilight.length) planetLine = 'Không có hành tinh nào lên cao trong lúc trời tối.'
+  else {
+    const body = dark.length ? (twilight.length ? `${seen}, thêm ${twilightText}` : seen) : twilightText
+    planetLine = overcast ? `Nếu mây tan, sẽ thấy ${body}.` : `Thấy được ${body}.`
+  }
 
   return { headline, planets: planetLine, moon: moonLine(moon, night, timeZone) }
 }

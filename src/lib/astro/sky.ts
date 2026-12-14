@@ -23,11 +23,14 @@ import {
   type NightWindow,
   type PlanetId,
   type PlanetVisibility,
+  type PlanetWhen,
   type SkyPosition,
 } from '../types'
 
 /** Sun altitude at astronomical dusk and dawn. */
 const ASTRONOMICAL_TWILIGHT = -18
+/** Sun altitude at civil dusk and dawn: from here on bright planets show. */
+const CIVIL_TWILIGHT = -6
 
 export const PLANETS: { id: PlanetId; name: string }[] = [
   { id: 'Mercury', name: 'Sao Thủy' },
@@ -116,15 +119,42 @@ export function riseSetAround(body: Body, obs: Observer, night: NightWindow): { 
   return { rise: toDate(rise), set: rise ? toDate(SearchRiseSet(body, obs, -1, rise, 1)) : null }
 }
 
+/** Evening (civil dusk → dark) and morning (dark → civil dawn) twilight, when the night has them. */
+function twilightWindows(obs: Observer, night: NightWindow) {
+  if (!night.isAstronomicallyDark) return { evening: null, morning: null }
+  const civilDusk = toDate(SearchAltitude(Body.Sun, obs, -1, new Date(night.darkStart.getTime() - 3 * 3_600_000), 1, CIVIL_TWILIGHT))
+  const civilDawn = toDate(SearchAltitude(Body.Sun, obs, +1, night.darkEnd, 1, CIVIL_TWILIGHT))
+  return {
+    evening: civilDusk && civilDusk < night.darkStart ? { start: civilDusk, end: night.darkStart } : null,
+    morning: civilDawn && civilDawn > night.darkEnd ? { start: night.darkEnd, end: civilDawn } : null,
+  }
+}
+
 /**
  * The five naked-eye planets for the night: visible ones first (brightest
- * first), then the rest by how high they get.
+ * first), then the rest by how high they get. A planet too low in full
+ * darkness still counts if it is high enough in the evening or morning twilight.
  */
 export function getPlanetsTonight(location: Location, night: NightWindow): PlanetVisibility[] {
   const obs = observerFor(location)
+  const twilight = twilightWindows(obs, night)
   const planets = PLANETS.map(({ id, name }): PlanetVisibility => {
     const body = Body[id]
-    const peak = peakBetween(body, obs, night.darkStart, night.darkEnd)
+    const darkPeak = peakBetween(body, obs, night.darkStart, night.darkEnd)
+    let peak = darkPeak
+    let when: PlanetWhen | null = null
+    if (darkPeak.altitude >= MIN_VISIBLE_ALTITUDE) {
+      when = 'night'
+    } else {
+      const candidates: { when: PlanetWhen; peak: SkyPosition }[] = []
+      if (twilight.evening) candidates.push({ when: 'evening-twilight', peak: peakBetween(body, obs, twilight.evening.start, twilight.evening.end) })
+      if (twilight.morning) candidates.push({ when: 'morning-twilight', peak: peakBetween(body, obs, twilight.morning.start, twilight.morning.end) })
+      const best = candidates.sort((a, b) => b.peak.altitude - a.peak.altitude)[0]
+      if (best && best.peak.altitude >= MIN_VISIBLE_ALTITUDE) {
+        peak = best.peak
+        when = best.when
+      }
+    }
     const j2000 = Equator(body, peak.time, obs, false, true)
     return {
       id,
@@ -133,7 +163,8 @@ export function getPlanetsTonight(location: Location, night: NightWindow): Plane
       peak,
       magnitude: Illumination(body, peak.time).mag,
       constellation: Constellation(j2000.ra, j2000.dec).name,
-      visible: peak.altitude >= MIN_VISIBLE_ALTITUDE,
+      when,
+      visible: when !== null,
     }
   })
   return planets.sort((a, b) => {

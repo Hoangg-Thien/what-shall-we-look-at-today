@@ -75,15 +75,27 @@ export interface PlanetVisibility {
    */
   rise: Date | null
   set: Date | null
-  /** Highest point inside the dark window. */
+  /**
+   * Highest point in the part of the night given by `when`: the dark window,
+   * or the evening/morning twilight. When `when` is null, the highest point
+   * of the dark window (which is below MIN_VISIBLE_ALTITUDE).
+   */
   peak: SkyPosition
   /** Apparent visual magnitude at the peak (smaller = brighter). */
   magnitude: number
   /** IAU constellation name (Latin), e.g. "Gemini". */
   constellation: string
-  /** True when the peak altitude in the dark window is at least MIN_VISIBLE_ALTITUDE. */
+  /**
+   * When it can be seen at least MIN_VISIBLE_ALTITUDE high: in full darkness,
+   * else in evening twilight (civil dusk → dark) or morning twilight
+   * (dark → civil dawn), else null. Mercury is usually a twilight planet.
+   */
+  when: PlanetWhen | null
+  /** Same as `when !== null`. */
   visible: boolean
 }
+
+export type PlanetWhen = 'night' | 'evening-twilight' | 'morning-twilight'
 
 /** Degrees above the horizon a planet must reach in the dark window to count as visible. */
 export const MIN_VISIBLE_ALTITUDE = 10

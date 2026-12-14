@@ -1,4 +1,6 @@
+import { Body, SearchMaxElongation } from 'astronomy-engine'
 import { getMoonInfo, getNightWindow, getPlanetsTonight } from './sky'
+import { localDateString } from '../time'
 import type { Location } from '../types'
 import { MIN_VISIBLE_ALTITUDE } from '../types'
 
@@ -104,11 +106,12 @@ describe('getPlanetsTonight', () => {
     })
   })
 
-  it('puts every peak inside the dark window and derives visibility from it', () => {
-    for (const p of planets) {
+  it('puts every night-visible peak inside the dark window and derives visibility from it', () => {
+    for (const p of planets.filter((x) => x.when === 'night' || x.when === null)) {
       expect(p.peak.time.getTime()).toBeGreaterThanOrEqual(night.darkStart.getTime())
       expect(p.peak.time.getTime()).toBeLessThanOrEqual(night.darkEnd.getTime())
-      expect(p.visible).toBe(p.peak.altitude >= MIN_VISIBLE_ALTITUDE)
+      if (p.when === 'night') expect(p.peak.altitude).toBeGreaterThanOrEqual(MIN_VISIBLE_ALTITUDE)
+      expect(p.visible).toBe(p.when !== null)
       expect(p.peak.azimuth).toBeGreaterThanOrEqual(0)
       expect(p.peak.azimuth).toBeLessThan(360)
       expect(p.constellation).toMatch(/^[A-Z][a-z]+/)
@@ -127,5 +130,50 @@ describe('getPlanetsTonight', () => {
     const jupiter = planets.find((p) => p.id === 'Jupiter')!
     expect(venus.magnitude).toBeLessThan(-3.5)
     expect(jupiter.magnitude).toBeLessThan(-1.8)
+  })
+})
+
+describe('twilight planets', () => {
+  // Mercury is only ever seen in twilight. Find its next evening apparition
+  // (greatest eastern elongation) and its next morning one.
+  function nextElongation(visibility: 'evening' | 'morning', from: Date) {
+    let t = from
+    for (;;) {
+      const e = SearchMaxElongation(Body.Mercury, t)
+      if (e.visibility === visibility) return e.time.date
+      t = new Date(e.time.date.getTime() + 86_400_000)
+    }
+  }
+
+  it('shows Mercury in the evening twilight around greatest eastern elongation', () => {
+    const t = nextElongation('evening', new Date('2026-01-01T00:00:00Z'))
+    const night = getNightWindow(hcmc, localDateString(t, hcmc.timezone))
+    const mercury = getPlanetsTonight(hcmc, night).find((p) => p.id === 'Mercury')!
+    expect(mercury.when).toBe('evening-twilight')
+    expect(mercury.visible).toBe(true)
+    expect(mercury.peak.altitude).toBeGreaterThanOrEqual(MIN_VISIBLE_ALTITUDE)
+    // Between sunset and full darkness, low in the west.
+    expect(mercury.peak.time.getTime()).toBeGreaterThan(night.sunset!.getTime())
+    expect(mercury.peak.time.getTime()).toBeLessThanOrEqual(night.darkStart.getTime())
+    expect(mercury.peak.azimuth).toBeGreaterThan(220)
+    expect(mercury.peak.azimuth).toBeLessThan(320)
+  })
+
+  it('shows Mercury in the morning twilight around greatest western elongation', () => {
+    const t = nextElongation('morning', new Date('2026-01-01T00:00:00Z'))
+    // The morning belongs to the night that started the evening before.
+    const evening = localDateString(new Date(t.getTime() - 86_400_000), hcmc.timezone)
+    const night = getNightWindow(hcmc, evening)
+    const mercury = getPlanetsTonight(hcmc, night).find((p) => p.id === 'Mercury')!
+    expect(mercury.when).toBe('morning-twilight')
+    expect(mercury.peak.time.getTime()).toBeGreaterThanOrEqual(night.darkEnd.getTime())
+    expect(mercury.peak.time.getTime()).toBeLessThan(night.sunrise!.getTime())
+  })
+
+  it('reports nothing when a planet is lost in the Sun’s glare', () => {
+    const night = getNightWindow(hcmc, '2026-12-14')
+    const mercury = getPlanetsTonight(hcmc, night).find((p) => p.id === 'Mercury')!
+    expect(mercury.when).toBeNull()
+    expect(mercury.visible).toBe(false)
   })
 })

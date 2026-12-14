@@ -87,6 +87,12 @@ describe('PlanetCard and MoonCard', () => {
     expect(screen.getByText(/độ sáng −2.6/)).toBeInTheDocument()
   })
 
+  it('labels a twilight planet', () => {
+    const mercury = { ...mockPlanets[4], when: 'morning-twilight' as const, visible: true }
+    render(<PlanetCard planet={mercury} timeZone={tz} />)
+    expect(screen.getByText('Lúc chạng vạng sáng, trước bình minh')).toBeInTheDocument()
+  })
+
   it('draws the moon phase', () => {
     render(<MoonCard moon={mockMoon} timeZone={tz} />)
     expect(screen.getByRole('img', { name: 'Trăng lưỡi liềm đầu tháng, sáng 27%' })).toBeInTheDocument()

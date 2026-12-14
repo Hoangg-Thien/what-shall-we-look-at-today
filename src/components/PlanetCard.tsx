@@ -23,6 +23,11 @@ export function PlanetCard({ planet, timeZone }: Props) {
         <h3 className="font-display text-2xl text-ink">{planet.name}</h3>
         <span className="text-sm tabular-nums text-muted">độ sáng {formatMagnitude(planet.magnitude)}</span>
       </div>
+      {planet.when !== 'night' && planet.when && (
+        <p className="mt-1 text-sm text-accent">
+          {planet.when === 'evening-twilight' ? 'Lúc chạng vạng tối, ngay sau hoàng hôn' : 'Lúc chạng vạng sáng, trước bình minh'}
+        </p>
+      )}
       <p className="mt-3 flex items-baseline gap-2">
         <span className="font-display text-4xl leading-none text-accent">{formatAltitude(peak.altitude)}</span>
         <span className="text-ink">
@@ -41,7 +46,7 @@ export function HiddenPlanets({ planets }: { planets: PlanetVisibility[] }) {
   if (planets.length === 0) return null
   return (
     <p className="text-sm text-muted">
-      Không thấy đêm nay: {planets.map((p) => p.name).join(', ')} (ở dưới hoặc quá sát đường chân trời lúc trời tối).
+      Không thấy đêm nay: {planets.map((p) => p.name).join(', ')} (quá gần Mặt Trời hoặc quá sát đường chân trời).
     </p>
   )
 }

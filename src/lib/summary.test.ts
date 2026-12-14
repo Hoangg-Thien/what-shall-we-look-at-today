@@ -11,6 +11,14 @@ describe('summarizeTonight', () => {
     expect(s.moon).toBe('Trăng lưỡi liềm đầu tháng, sáng 27%, lặn lúc 21:50.')
   })
 
+  it('says which planets are only seen in twilight', () => {
+    const planets = mockPlanets.map((p) =>
+      p.id === 'Mercury' ? { ...p, when: 'evening-twilight' as const, visible: true, magnitude: -0.4 } : p,
+    )
+    const s = summarizeTonight({ night: mockNight, planets, moon: mockMoon, forecast: mockCloudForecast, timeZone: tz })
+    expect(s.planets).toBe('Thấy được Sao Kim, Sao Mộc, Sao Hỏa và Sao Thổ, thêm Sao Thủy lúc chạng vạng tối.')
+  })
+
   it('says when the whole night is cloudy', () => {
     const cloudy = { hours: mockCloudForecast.hours.map((h) => ({ ...h, score: 20 })), bestWindow: null, current: null }
     const s = summarizeTonight({ night: mockNight, planets: mockPlanets, moon: mockMoon, forecast: cloudy, timeZone: tz })
