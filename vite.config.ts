@@ -13,7 +13,7 @@ export default defineConfig({
       name: 'offline-shell',
       generateBundle(_, bundle) {
         const assets = Object.keys(bundle).filter((name) => name.startsWith('assets/'))
-        const worker = readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8')
+        const worker = readFileSync(new URL('./src/pwa/sw.js', import.meta.url), 'utf8')
         this.emitFile({
           type: 'asset',
           fileName: 'sw.js',

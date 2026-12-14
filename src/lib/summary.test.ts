@@ -1,5 +1,5 @@
 import { cloudVerdict, isDuringNight, summarizeTonight, tonightDate, upInterval } from './summary'
-import { mockCloudForecast, mockEvents, mockMoon, mockNight, mockPlanets } from './mocks'
+import { mockCloudForecast, mockEvents, mockMoon, mockNight, mockPlanets } from '@/test/mocks'
 
 const tz = 'Asia/Ho_Chi_Minh'
 

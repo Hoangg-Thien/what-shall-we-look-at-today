@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guide for coding agents (Codex, Claude) working in this repo. Read it before
-changing anything. The product plan is in `PLAN.md`.
+changing anything. The product plan is in `docs/PLAN.md`.
 
 ## What this is
 
@@ -53,16 +53,20 @@ Before opening a PR, `npm test && npm run lint && npm run build` must all pass.
 | `src/lib/types.ts` | shared shapes | see file |
 | `src/lib/time.ts` | time-zone maths | `zonedTimeToUtc`, `localDateString`, `addDays`, `deviceTimeZone` |
 | `src/lib/format.ts` | display strings | `azimuthToDirection`, `formatTime`, `formatDate`, `formatAltitude`, `formatMagnitude`, `formatPercent` |
-| `src/lib/mocks.ts` | sample data for UI work | `mockLocation`, `mockNight`, `mockPlanets`, `mockMoon`, `mockEvents`, `mockCloudForecast` |
-| `src/lib/astro/sky.ts` | tonight's sky | `getNightWindow(location, date: string): NightWindow`<br>`getPlanetsTonight(location, night): PlanetVisibility[]`<br>`getMoonInfo(location, night): MoonInfo` |
-| `src/lib/astro/events.ts` | upcoming events | `getUpcomingEvents(location, from: Date, days = 60): SkyEvent[]` (sorted by time) |
-| `src/lib/astro/meteors.ts` + `data/meteor-showers.json` | meteor showers | `getMeteorShowerEvents(from: Date, to: Date): MeteorShowerEvent[]` |
-| `src/lib/weather/openMeteo.ts` | cloud forecast | `fetchCloudForecast(location, night, fetchImpl = fetch): Promise<CloudForecast>`<br>`clarityScore(hour): number`<br>`findBestWindow(hours): ViewingWindow \| null` |
-| `src/lib/weather/airQuality.ts` | air quality | `fetchAirQuality(location, night, fetchImpl = fetch): Promise<AirQuality>`<br>`aqiLevel(usAqi)` |
-| `src/lib/summary.ts` | plain-language verdicts | `summarizeTonight`, `cloudVerdict`, `tonightDate`, `upInterval` |
-| `src/lib/location/*` | where the user is | `PRESET_LOCATIONS`, `getCurrentLocation()`, `searchPlaces(query, near?, fetchImpl)`, `placeToLocation(place, fetchImpl)`, `reverseGeocode(lat, lon, fetchImpl)`, `loadSavedLocation()`, `saveLocation(location)` |
-| `src/components/*` | UI pieces | `LocationPicker`, `TonightSummary`, `CloudTimeline` (cloud card), `AirQualityCard`, `VisibilityTimeline`, `PlanetCard`, `MoonCard`, `EventList` |
-| `src/App.tsx` | wiring | — |
+| `src/lib/summary.ts` | shared verdicts | `summarizeTonight`, `cloudVerdict`, `tonightDate`, `upInterval`, `moonImpact` |
+| `src/features/sky/` | sky, Moon, Milky Way and ISS | `getNightWindow`, `getPlanetsTonight`, `getMoonInfo`, `getMilkyWay`, `fetchIssTle`, `getIssInfo`, `VisibilityTimeline` |
+| `src/features/events/` | events, meteor shower data and calendar links | `getUpcomingEvents`, `getMeteorShowerEvents`, `EventList` |
+| `src/features/weather/` | clouds, rain, air quality and cached forecasts | `fetchCloudForecast`, `fetchCloudForecasts`, `clarityScore`, `findBestWindow`, `fetchAirQuality`, `aqiLevel` |
+| `src/features/planner/` | seven-night planning and comparison | `forecastNights`, `NightPlanner`, `TonightSummary` |
+| `src/features/location/` | GPS, search, presets, favorites and storage | `LocationPicker`, `index.ts` exports location APIs |
+| `src/features/sharing/` | shared links | `encodeShare`, `decodeShare`, `ShareButton` |
+| `src/app/` | entry point and wiring | `main.tsx`, `App.tsx` |
+| `src/pwa/sw.js` | offline support | Vite emits `sw.js` at the site root |
+| `src/test/` | shared test fixtures and Vitest setup | `mocks.ts`, `setup.ts` |
+
+Keep feature-specific components, pure TypeScript logic, tests and data together.
+Use relative imports within a module and `@/` for imports across modules.
+Keep the browser dependency injection rules above for feature logic as well.
 
 Astronomy comes from `astronomy-engine`. Clouds and air quality come from
 Open-Meteo (free, no key): `api.open-meteo.com/v1/forecast` and
