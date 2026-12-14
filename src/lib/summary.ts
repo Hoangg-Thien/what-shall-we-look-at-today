@@ -79,3 +79,17 @@ export function tonightDate(now: Date, timeZone: string): string {
   const localHour = new Date(now.getTime() + timeZoneOffsetMs(now, timeZone)).getUTCHours()
   return localHour < 6 ? addDays(today, -1) : today
 }
+
+export interface CloudVerdict {
+  /** Mean total cloud cover over the night's hours, whole %. */
+  averageCloud: number
+  label: 'Trời quang' | 'Ít mây' | 'Nhiều mây' | 'Mây kín'
+}
+
+/** How cloudy the night is overall, or null without forecast hours. */
+export function cloudVerdict(forecast: CloudForecast | null): CloudVerdict | null {
+  if (!forecast || forecast.hours.length === 0) return null
+  const averageCloud = Math.round(forecast.hours.reduce((s, h) => s + h.cloudCover, 0) / forecast.hours.length)
+  const label = averageCloud < 20 ? 'Trời quang' : averageCloud < 45 ? 'Ít mây' : averageCloud < 70 ? 'Nhiều mây' : 'Mây kín'
+  return { averageCloud, label }
+}

@@ -77,6 +77,7 @@ export function buildForecastUrl(location: Location, night: NightWindow): string
     latitude: String(location.latitude),
     longitude: String(location.longitude),
     hourly: HOURLY.join(','),
+    current: 'cloud_cover',
     timezone: 'auto',
     timeformat: 'unixtime',
     start_date: night.date,
@@ -86,6 +87,7 @@ export function buildForecastUrl(location: Location, night: NightWindow): string
 }
 
 interface OpenMeteoResponse {
+  current?: { time: number; cloud_cover: number | null }
   hourly: { time: number[] } & Record<(typeof HOURLY)[number], (number | null)[]>
 }
 
@@ -108,7 +110,7 @@ export async function fetchCloudForecast(
   // Open-Meteo answers 400 for dates outside its ~16-day forecast range.
   if (res.status === 400) throw new Error('Dự báo mây chỉ có cho khoảng 2 tuần tới.')
   if (!res.ok) throw new Error(`Không tải được dự báo mây (lỗi ${res.status}).`)
-  const { hourly } = (await res.json()) as OpenMeteoResponse
+  const { hourly, current } = (await res.json()) as OpenMeteoResponse
 
   const start = night.darkStart.getTime()
   const end = night.darkEnd.getTime()
@@ -128,5 +130,9 @@ export async function fetchCloudForecast(
     }
     hours.push({ time: new Date(t), ...conditions, score: clarityScore(conditions) })
   })
-  return { hours, bestWindow: findBestWindow(hours) }
+  return {
+    hours,
+    bestWindow: findBestWindow(hours),
+    current: current && current.cloud_cover != null ? { time: new Date(current.time * 1000), cloudCover: current.cloud_cover } : null,
+  }
 }

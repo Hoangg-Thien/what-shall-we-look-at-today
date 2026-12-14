@@ -64,6 +64,7 @@ describe('fetchCloudForecast', () => {
   const times = Array.from({ length: 30 }, (_, i) => start + i * 3600)
   const body = {
     utc_offset_seconds: 25200,
+    current: { time: start + 5 * 3600, cloud_cover: 62 },
     hourly: {
       time: times,
       cloud_cover: times.map((_, i) => (i < 16 ? 0 : 100)),
@@ -90,6 +91,7 @@ describe('fetchCloudForecast', () => {
     expect(url.searchParams.get('hourly')).toBe(
       'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,relative_humidity_2m',
     )
+    expect(url.searchParams.get('current')).toBe('cloud_cover')
     expect(url.searchParams.get('timezone')).toBe('auto')
     expect(url.searchParams.get('timeformat')).toBe('unixtime')
     expect(url.searchParams.get('start_date')).toBe('2026-12-14')
@@ -109,6 +111,14 @@ describe('fetchCloudForecast', () => {
       end: new Date(Date.UTC(2026, 11, 14, 16)),
       averageScore: 100,
     })
+  })
+
+  it('reports the cloud cover right now', async () => {
+    const fc = await fetchCloudForecast(mockLocation, mockNight, fakeFetch(body))
+    expect(fc.current).toEqual({ time: new Date(Date.UTC(2026, 11, 14, 5)), cloudCover: 62 })
+    const { current, ...noCurrent } = body
+    void current
+    expect((await fetchCloudForecast(mockLocation, mockNight, fakeFetch(noCurrent))).current).toBeNull()
   })
 
   it('skips hours with missing cloud data', async () => {

@@ -64,7 +64,7 @@ export function EventList({ events, timeZone, now }: Props) {
                     <Mark kind={e.kind} />
                     <span>{e.title}</span>
                   </h3>
-                  {past && <p className="mt-0.5 text-sm text-glow">Vừa qua đỉnh, đêm nay vẫn còn sao băng.</p>}
+                  {past && <p className="mt-0.5 text-sm text-accent">Vừa qua đỉnh, đêm nay vẫn còn sao băng.</p>}
                   <p className="mt-0.5 text-sm text-muted">{e.description}</p>
                   {extra && <p className="mt-0.5 text-sm text-ink">{extra}</p>}
                 </div>

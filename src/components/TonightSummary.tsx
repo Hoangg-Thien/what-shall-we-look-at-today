@@ -17,7 +17,7 @@ export function TonightSummary({ summary, night, timeZone, pending }: Props) {
       <h1
         id="tonight-headline"
         aria-busy={pending}
-        className={`font-display text-[2.1rem] font-semibold leading-[1.12] tracking-[-0.01em] text-glow sm:text-5xl ${pending ? 'opacity-70' : ''}`}
+        className={`font-display text-[2.2rem] font-semibold leading-[1.1] tracking-[-0.015em] text-ink sm:text-5xl ${pending ? 'opacity-70' : ''}`}
       >
         {summary.headline}
       </h1>
@@ -25,7 +25,7 @@ export function TonightSummary({ summary, night, timeZone, pending }: Props) {
         {summary.planets} {summary.moon}
       </p>
 
-      <dl className="mt-6 grid grid-cols-[1fr_1.5fr_1fr] gap-3 border-t border-line pt-4">
+      <dl className="mt-6 grid grid-cols-[1fr_1.5fr_1fr] gap-3">
         <div>
           <dt className="text-sm text-muted">Hoàng hôn</dt>
           <dd className="font-display text-xl text-ink">{t(night.sunset)}</dd>

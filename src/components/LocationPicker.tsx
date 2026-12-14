@@ -1,56 +1,85 @@
 import { useEffect, useId, useState } from 'react'
-import { PRESET_LOCATIONS, getCurrentLocation, searchLocations } from '../lib/location'
+import {
+  PRESET_LOCATIONS,
+  getCurrentLocation,
+  placeToLocation,
+  reverseGeocode,
+  searchPlaces,
+  type Place,
+} from '../lib/location'
 import type { Location } from '../lib/types'
 
 interface Props {
   location: Location
   onChange: (location: Location) => void
   /** Injected in tests. */
-  search?: typeof searchLocations
+  search?: (query: string, near: { latitude: number; longitude: number }) => Promise<Place[]>
+  resolve?: (place: Place) => Promise<Location>
   locate?: () => Promise<Location>
 }
 
-const sameplace = (a: Location, b: Location) => a.latitude === b.latitude && a.longitude === b.longitude
+/** GPS fix, then name it after its ward or district when we can. */
+async function locateAndName(): Promise<Location> {
+  const loc = await getCurrentLocation()
+  const named = await reverseGeocode(loc.latitude, loc.longitude)
+  return named ? { ...loc, name: named.name, detail: named.detail } : loc
+}
 
-export function LocationPicker({ location, onChange, search = searchLocations, locate = () => getCurrentLocation() }: Props) {
+// Module-level defaults: stable identities, so the search effect does not re-run every render.
+const defaultSearch = (q: string, near: { latitude: number; longitude: number }) => searchPlaces(q, near)
+const defaultResolve = (p: Place) => placeToLocation(p)
+
+const samePlace = (a: Location, b: Location) => a.latitude === b.latitude && a.longitude === b.longitude
+
+const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent'
+
+export function LocationPicker({
+  location,
+  onChange,
+  search = defaultSearch,
+  resolve = defaultResolve,
+  locate = locateAndName,
+}: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState<{ query: string; results: Location[]; error?: string } | null>(null)
-  const [gps, setGps] = useState<{ busy: boolean; error?: string }>({ busy: false })
+  const [found, setFound] = useState<{ query: string; results: Place[]; error?: string } | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const panelId = useId()
 
   const trimmed = query.trim()
+  const { latitude, longitude } = location
   useEffect(() => {
     if (trimmed.length < 2) return
     let cancelled = false
     const timer = setTimeout(() => {
-      search(trimmed).then(
+      search(trimmed, { latitude, longitude }).then(
         (results) => !cancelled && setFound({ query: trimmed, results }),
         (e: Error) => !cancelled && setFound({ query: trimmed, results: [], error: e.message }),
       )
-    }, 350)
+    }, 400)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [trimmed, search])
+  }, [trimmed, search, latitude, longitude])
 
-  const choose = (l: Location) => {
+  const finish = (l: Location) => {
     onChange(l)
     setOpen(false)
     setQuery('')
     setFound(null)
+    setBusy(null)
+    setError(null)
   }
 
-  const useGps = () => {
-    setGps({ busy: true })
-    locate().then(
-      (l) => {
-        setGps({ busy: false })
-        choose(l)
-      },
-      (e: Error) => setGps({ busy: false, error: e.message }),
-    )
+  const run = (label: string, task: () => Promise<Location>) => {
+    setBusy(label)
+    setError(null)
+    task().then(finish, (e: Error) => {
+      setBusy(null)
+      setError(e.message)
+    })
   }
 
   const searching = trimmed.length >= 2 && found?.query !== trimmed
@@ -63,7 +92,7 @@ export function LocationPicker({ location, onChange, search = searchLocations, l
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="group -mx-2 flex max-w-full flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className={`-mx-2 flex max-w-full flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-raised ${focusRing}`}
       >
         <span className="text-sm text-muted">Ngắm từ</span>
         <span className="flex max-w-full items-center gap-1.5 text-lg font-medium leading-snug text-ink">
@@ -72,68 +101,74 @@ export function LocationPicker({ location, onChange, search = searchLocations, l
             <path d="M1.5 4 6 8.5 10.5 4z" />
           </svg>
         </span>
+        {location.detail && <span className="line-clamp-1 max-w-full text-sm text-muted">{location.detail}</span>}
       </button>
 
       {open && (
-        <div id={panelId} className="absolute inset-x-0 top-full z-20 mt-2 space-y-4 rounded-xl border border-line bg-panel p-4">
+        <div id={panelId} className="absolute inset-x-0 top-full z-20 mt-2 space-y-4 rounded-2xl border border-line bg-panel p-4 shadow-2xl shadow-black/40">
           <button
             type="button"
-            onClick={useGps}
-            disabled={gps.busy}
-            className="w-full rounded-lg border border-line bg-raised px-3 py-2.5 text-left text-ink hover:border-faint disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            onClick={() => run('gps', locate)}
+            disabled={!!busy}
+            className={`w-full rounded-xl border border-line bg-raised px-3 py-2.5 text-left text-ink hover:border-faint disabled:opacity-60 ${focusRing}`}
           >
-            {gps.busy ? 'Đang lấy vị trí…' : 'Dùng vị trí hiện tại'}
+            {busy === 'gps' ? 'Đang lấy vị trí…' : 'Dùng vị trí hiện tại (GPS)'}
           </button>
-          {gps.error && <p className="text-sm text-glow">{gps.error}</p>}
-
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Thành phố có sẵn">
-            {PRESET_LOCATIONS.map((l) => (
-              <button
-                key={l.name}
-                type="button"
-                onClick={() => choose(l)}
-                aria-pressed={sameplace(l, location)}
-                className="rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:text-ink aria-pressed:border-accent aria-pressed:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                {l.name}
-              </button>
-            ))}
-          </div>
 
           <div>
             <label htmlFor={`${panelId}-q`} className="text-sm text-muted">
-              Tìm nơi khác
+              Tìm địa điểm cụ thể: đồi, bãi biển, phường, khu cắm trại…
             </label>
             <input
               id={`${panelId}-q`}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ví dụ: Mộc Châu"
+              placeholder="Ví dụ: đồi chè Cầu Đất"
               autoComplete="off"
-              className="mt-1 w-full rounded-lg border border-line bg-night px-3 py-2.5 text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-line bg-night px-3 py-2.5 text-ink placeholder:text-faint focus:border-accent focus:outline-none"
             />
             {searching && <p className="mt-2 text-sm text-muted">Đang tìm…</p>}
-            {results?.error && <p className="mt-2 text-sm text-glow">{results.error}</p>}
+            {results?.error && <p className="mt-2 text-sm text-accent">{results.error}</p>}
             {results && !results.error && results.results.length === 0 && (
-              <p className="mt-2 text-sm text-muted">Không thấy “{trimmed}”. Thử viết không dấu hoặc tên tỉnh.</p>
+              <p className="mt-2 text-sm text-muted">Không thấy “{trimmed}”. Thử tên ngắn hơn hoặc thêm tên tỉnh.</p>
             )}
             {results && results.results.length > 0 && (
               <ul className="mt-2 divide-y divide-line">
-                {results.results.map((l, i) => (
-                  <li key={`${l.latitude},${l.longitude},${i}`}>
+                {results.results.map((p, i) => (
+                  <li key={`${p.latitude},${p.longitude},${i}`}>
                     <button
                       type="button"
-                      onClick={() => choose(l)}
-                      className="w-full py-2 text-left hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      disabled={!!busy}
+                      onClick={() => run(`place-${i}`, () => resolve(p))}
+                      className={`w-full py-2 text-left hover:bg-raised disabled:opacity-60 ${focusRing}`}
                     >
-                      <span className="block text-ink">{l.name}</span>
-                      {l.detail && <span className="block text-sm text-muted">{l.detail}</span>}
+                      <span className="block text-ink">{busy === `place-${i}` ? `${p.name}…` : p.name}</span>
+                      {p.detail && <span className="block text-sm text-muted">{p.detail}</span>}
                     </button>
                   </li>
                 ))}
               </ul>
             )}
+          </div>
+
+          {error && <p className="text-sm text-accent">{error}</p>}
+
+          <div>
+            <p className="text-sm text-muted">Hoặc chọn nhanh</p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Thành phố có sẵn">
+              {PRESET_LOCATIONS.map((l) => (
+                <button
+                  key={l.name}
+                  type="button"
+                  onClick={() => finish(l)}
+                  aria-pressed={samePlace(l, location)}
+                  className={`rounded-full border border-line px-3 py-1.5 text-sm text-muted hover:text-ink aria-pressed:border-accent aria-pressed:text-ink ${focusRing}`}
+                >
+                  {l.name}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

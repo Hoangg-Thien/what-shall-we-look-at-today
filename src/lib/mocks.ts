@@ -3,7 +3,7 @@
  * src/lib/types.ts. Use it for component tests and for building UI before the
  * real calculations are wired in. Values are plausible, not authoritative.
  */
-import type { CloudForecast, CloudHour, Location, MoonInfo, NightWindow, PlanetVisibility, SkyEvent } from './types'
+import type { AirQuality, CloudForecast, CloudHour, Location, MoonInfo, NightWindow, PlanetVisibility, SkyEvent } from './types'
 
 const t = (iso: string) => new Date(iso)
 
@@ -165,4 +165,10 @@ export const mockCloudForecast: CloudForecast = {
     hour('2026-12-14T22:00:00Z', 35, 20, 20, 55),
   ],
   bestWindow: { start: t('2026-12-14T14:00:00Z'), end: t('2026-12-14T18:00:00Z'), averageScore: 88 },
+  current: { time: t('2026-12-14T05:00:00Z'), cloudCover: 62 },
+}
+
+export const mockAirQuality: AirQuality = {
+  current: { time: t('2026-12-14T05:00:00Z'), usAqi: 60, pm25: 13.4, pm10: 16.9, level: 'moderate', label: 'Trung bình' },
+  nightWorst: { time: t('2026-12-14T15:00:00Z'), usAqi: 74, pm25: 22.1, pm10: 27.5, level: 'moderate', label: 'Trung bình' },
 }

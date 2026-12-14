@@ -18,26 +18,29 @@ export function PlanetCard({ planet, timeZone }: Props) {
   const t = (d: Date | null) => formatTime(d, timeZone)
   const { peak } = planet
   return (
-    <article className="border-t border-line py-4">
+    <article className="rounded-2xl border border-line bg-panel/80 p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-display text-2xl text-ink">{planet.name}</h3>
-        <span className="text-sm text-muted tabular-nums">độ sáng {formatMagnitude(planet.magnitude)}</span>
+        <span className="text-sm tabular-nums text-muted">độ sáng {formatMagnitude(planet.magnitude)}</span>
       </div>
-      <p className="mt-1 text-ink">
-        Lên cao nhất {formatAltitude(peak.altitude)} lúc {t(peak.time)}, hướng {azimuthToDirection(peak.azimuth)}.
+      <p className="mt-3 flex items-baseline gap-2">
+        <span className="font-display text-4xl leading-none text-accent">{formatAltitude(peak.altitude)}</span>
+        <span className="text-ink">
+          hướng {azimuthToDirection(peak.azimuth)}, lúc {t(peak.time)}
+        </span>
       </p>
-      <p className="mt-1 text-sm text-muted">
-        {brightness(planet.magnitude)}. Mọc {t(planet.rise)}, lặn {t(planet.set)}. Trong chòm {planet.constellation}.
+      <p className="mt-3 text-sm text-muted">
+        {brightness(planet.magnitude)}. Mọc {t(planet.rise)}, lặn {t(planet.set)}. Chòm {planet.constellation}.
       </p>
     </article>
   )
 }
 
-/** Planets that stay low or below the horizon while it is dark: one quiet line each. */
+/** Planets that stay low or below the horizon while it is dark: one quiet line. */
 export function HiddenPlanets({ planets }: { planets: PlanetVisibility[] }) {
   if (planets.length === 0) return null
   return (
-    <p className="border-t border-line pt-4 text-sm text-muted">
+    <p className="text-sm text-muted">
       Không thấy đêm nay: {planets.map((p) => p.name).join(', ')} (ở dưới hoặc quá sát đường chân trời lúc trời tối).
     </p>
   )

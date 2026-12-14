@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { AirQualityCard } from './AirQualityCard'
 import { CloudTimeline } from './CloudTimeline'
+import { VisibilityTimeline } from './VisibilityTimeline'
 import { EventList } from './EventList'
 import { LocationPicker } from './LocationPicker'
 import { MoonCard } from './MoonCard'
 import { PlanetCard } from './PlanetCard'
 import { TonightSummary } from './TonightSummary'
-import { mockCloudForecast, mockEvents, mockLocation, mockMoon, mockNight, mockPlanets } from '../lib/mocks'
+import { mockAirQuality, mockCloudForecast, mockEvents, mockLocation, mockMoon, mockNight, mockPlanets } from '../lib/mocks'
 import { summarizeTonight } from '../lib/summary'
 import type { Location } from '../lib/types'
 
@@ -23,20 +25,56 @@ describe('TonightSummary', () => {
 })
 
 describe('CloudTimeline', () => {
-  it('draws one bar per forecast hour and a row per body above the horizon', () => {
-    render(<CloudTimeline night={mockNight} forecast={mockCloudForecast} moon={mockMoon} planets={mockPlanets} timeZone={tz} />)
-    const clouds = screen.getByRole('group', { name: 'Độ quang đãng theo giờ' })
-    expect(clouds.querySelectorAll('[title*="quang"]')).toHaveLength(mockCloudForecast.hours.length)
-    expect(screen.getByRole('group', { name: 'Trăng ở trên trời' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Mộc ở trên trời' })).toBeInTheDocument()
-    expect(screen.getByText(/Đẹp nhất 21:00–01:00/)).toBeInTheDocument()
+  it('leads with the night’s average cloud, a verdict and the clearest window', () => {
+    render(<CloudTimeline forecast={mockCloudForecast} timeZone={tz} showCurrent />)
+    // Mock hours average 480/11 ≈ 44% cloud.
+    expect(screen.getByText('44%')).toBeInTheDocument()
+    expect(screen.getByText('Ít mây')).toBeInTheDocument()
+    expect(screen.getByText(/Quang nhất 21:00–01:00/)).toBeInTheDocument()
+    expect(screen.getByText(/Bây giờ: mây 62%/)).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Mây theo giờ' })).getAllByRole('listitem')).toHaveLength(
+      mockCloudForecast.hours.length,
+    )
   })
 
-  it('explains a missing forecast', () => {
-    render(
-      <CloudTimeline night={mockNight} forecast={null} forecastError="Không có dự báo mây cho ngày này (lỗi 400)." moon={mockMoon} planets={[]} timeZone={tz} />,
-    )
-    expect(screen.getByText('Không có dự báo mây cho ngày này (lỗi 400).')).toBeInTheDocument()
+  it('hides "now" for another night and explains a missing forecast', () => {
+    const { rerender } = render(<CloudTimeline forecast={mockCloudForecast} timeZone={tz} />)
+    expect(screen.queryByText(/Bây giờ/)).toBeNull()
+    rerender(<CloudTimeline forecast={null} error="Dự báo mây chỉ có cho khoảng 2 tuần tới." timeZone={tz} />)
+    expect(screen.getByText('Dự báo mây chỉ có cho khoảng 2 tuần tới.')).toBeInTheDocument()
+  })
+})
+
+describe('AirQualityCard', () => {
+  it('shows the AQI now with its level and the worst hour of the night', () => {
+    render(<AirQualityCard air={mockAirQuality} timeZone={tz} showCurrent />)
+    expect(screen.getByRole('heading', { name: 'Không khí bây giờ' })).toBeInTheDocument()
+    expect(screen.getByText('60')).toBeInTheDocument()
+    expect(screen.getByText('Trung bình')).toBeInTheDocument()
+    expect(screen.getByText(/PM2.5 13 µg\/m³/)).toBeInTheDocument()
+    expect(screen.getByText('Trong đêm tệ nhất AQI 74 lúc 22:00.')).toBeInTheDocument()
+  })
+
+  it('warns about haze only when fine dust is high', () => {
+    const { rerender } = render(<AirQualityCard air={mockAirQuality} timeZone={tz} showCurrent />)
+    expect(screen.queryByText(/trời mờ đục/)).toBeNull()
+    const dusty = { ...mockAirQuality, current: { ...mockAirQuality.current!, pm25: 48 } }
+    rerender(<AirQualityCard air={dusty} timeZone={tz} showCurrent />)
+    expect(screen.getByText(/Bụi mịn cao làm trời mờ đục/)).toBeInTheDocument()
+  })
+
+  it('uses the night’s worst hour when the chosen night is not tonight', () => {
+    render(<AirQualityCard air={mockAirQuality} timeZone={tz} />)
+    expect(screen.getByRole('heading', { name: 'Không khí đêm đó' })).toBeInTheDocument()
+    expect(screen.getByText('74')).toBeInTheDocument()
+  })
+})
+
+describe('VisibilityTimeline', () => {
+  it('draws a row for the Moon and each planet above the horizon', () => {
+    render(<VisibilityTimeline night={mockNight} moon={mockMoon} planets={mockPlanets} timeZone={tz} />)
+    expect(screen.getByRole('group', { name: 'Trăng ở trên trời' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Mộc ở trên trời' })).toBeInTheDocument()
   })
 })
 
@@ -44,7 +82,8 @@ describe('PlanetCard and MoonCard', () => {
   it('describes where and when to look', () => {
     render(<PlanetCard planet={mockPlanets[0]} timeZone={tz} />)
     expect(screen.getByRole('heading', { name: 'Sao Mộc' })).toBeInTheDocument()
-    expect(screen.getByText('Lên cao nhất 72° lúc 02:30, hướng Nam.')).toBeInTheDocument()
+    expect(screen.getByText('72°')).toBeInTheDocument()
+    expect(screen.getByText('hướng Nam, lúc 02:30')).toBeInTheDocument()
     expect(screen.getByText(/độ sáng −2.6/)).toBeInTheDocument()
   })
 
@@ -78,20 +117,26 @@ describe('LocationPicker', () => {
     expect(screen.queryByRole('button', { name: 'Đà Lạt' })).toBeNull()
   })
 
-  it('searches after typing and picks a result', async () => {
+  it('searches near the current place, resolves the pick and reports it', async () => {
     vi.useFakeTimers()
-    const moc: Location = { ...mockLocation, name: 'Mộc Châu', detail: 'Sơn La, Việt Nam', source: 'search' }
-    const search = vi.fn(async () => [moc])
+    const place = { name: 'Đồi chè Cầu Đất', detail: 'Lâm Đồng, Việt Nam', latitude: 11.88, longitude: 108.56, countryCode: 'VN' }
+    const resolved: Location = { ...place, timezone: 'Asia/Ho_Chi_Minh', elevation: 1619, source: 'search' }
+    const search = vi.fn(async () => [place])
+    const resolve = vi.fn(async () => resolved)
     const onChange = vi.fn()
-    render(<LocationPicker location={mockLocation} onChange={onChange} search={search} />)
+    render(<LocationPicker location={mockLocation} onChange={onChange} search={search} resolve={resolve} />)
     fireEvent.click(screen.getByRole('button', { name: /TP. Hồ Chí Minh/ }))
-    fireEvent.change(screen.getByLabelText('Tìm nơi khác'), { target: { value: 'moc chau' } })
+    fireEvent.change(screen.getByLabelText(/Tìm địa điểm cụ thể/), { target: { value: 'doi che cau dat' } })
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(400)
+      await vi.advanceTimersByTimeAsync(450)
     })
-    expect(search).toHaveBeenCalledWith('moc chau')
-    fireEvent.click(screen.getByRole('button', { name: /Mộc Châu/ }))
-    expect(onChange).toHaveBeenCalledWith(moc)
+    expect(search).toHaveBeenCalledTimes(1)
+    expect(search).toHaveBeenCalledWith('doi che cau dat', { latitude: 10.7769, longitude: 106.7009 })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Đồi chè Cầu Đất/ }))
+    })
+    expect(resolve).toHaveBeenCalledWith(place)
+    expect(onChange).toHaveBeenCalledWith(resolved)
     vi.useRealTimers()
   })
 
@@ -102,7 +147,7 @@ describe('LocationPicker', () => {
     render(<LocationPicker location={mockLocation} onChange={vi.fn()} locate={locate} />)
     fireEvent.click(screen.getByRole('button', { name: /TP. Hồ Chí Minh/ }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Dùng vị trí hiện tại' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Dùng vị trí hiện tại (GPS)' }))
     })
     expect(screen.getByText('Bạn chưa cho phép truy cập vị trí.')).toBeInTheDocument()
   })

@@ -1,4 +1,4 @@
-import { summarizeTonight, tonightDate, upInterval } from './summary'
+import { cloudVerdict, summarizeTonight, tonightDate, upInterval } from './summary'
 import { mockCloudForecast, mockMoon, mockNight, mockPlanets } from './mocks'
 
 const tz = 'Asia/Ho_Chi_Minh'
@@ -12,7 +12,7 @@ describe('summarizeTonight', () => {
   })
 
   it('says when the whole night is cloudy', () => {
-    const cloudy = { hours: mockCloudForecast.hours.map((h) => ({ ...h, score: 20 })), bestWindow: null }
+    const cloudy = { hours: mockCloudForecast.hours.map((h) => ({ ...h, score: 20 })), bestWindow: null, current: null }
     const s = summarizeTonight({ night: mockNight, planets: mockPlanets, moon: mockMoon, forecast: cloudy, timeZone: tz })
     expect(s.headline).toBe('Nhiều mây cả đêm')
     expect(s.planets).toBe('Nếu mây tan, sẽ thấy Sao Kim, Sao Mộc, Sao Hỏa và Sao Thổ.')
@@ -64,5 +64,24 @@ describe('upInterval', () => {
       start: new Date('2026-12-14T20:00:00Z'),
       end: to,
     })
+  })
+})
+
+describe('cloudVerdict', () => {
+  const withCover = (covers: number[]) => ({
+    ...mockCloudForecast,
+    hours: mockCloudForecast.hours.slice(0, covers.length).map((h, i) => ({ ...h, cloudCover: covers[i] })),
+  })
+
+  it('averages cloud cover over the night and names it', () => {
+    expect(cloudVerdict(withCover([0, 10, 20, 30]))).toEqual({ averageCloud: 15, label: 'Trời quang' })
+    expect(cloudVerdict(withCover([30, 40]))).toEqual({ averageCloud: 35, label: 'Ít mây' })
+    expect(cloudVerdict(withCover([50, 70]))).toEqual({ averageCloud: 60, label: 'Nhiều mây' })
+    expect(cloudVerdict(withCover([90, 100]))).toEqual({ averageCloud: 95, label: 'Mây kín' })
+  })
+
+  it('returns null without forecast hours', () => {
+    expect(cloudVerdict(null)).toBeNull()
+    expect(cloudVerdict({ hours: [], bestWindow: null, current: null })).toBeNull()
   })
 })

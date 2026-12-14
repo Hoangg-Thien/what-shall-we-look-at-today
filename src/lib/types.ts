@@ -195,8 +195,30 @@ export interface ViewingWindow {
 }
 
 export interface CloudForecast {
-  /** Hours whose start lies in the night's dark window, in time order. */
+  /** Hours overlapping the night's dark window, in time order. */
   hours: CloudHour[]
   /** Best stretch of the night, or null when no hour is good enough. */
   bestWindow: ViewingWindow | null
+  /** Cloud cover at the time of the request, or null if not reported. */
+  current: { time: Date; cloudCover: number } | null
+}
+
+export type AirQualityLevel = 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very-unhealthy' | 'hazardous'
+
+/** One air-quality reading. US AQI scale (0–500); particulates in µg/m³. */
+export interface AirQualityReading {
+  time: Date
+  usAqi: number
+  pm25: number
+  pm10: number
+  level: AirQualityLevel
+  /** Vietnamese level name, e.g. "Trung bình". */
+  label: string
+}
+
+export interface AirQuality {
+  /** Right now, or null if not reported. */
+  current: AirQualityReading | null
+  /** Worst hour inside the night's dark window, or null if the night is outside the forecast. */
+  nightWorst: AirQualityReading | null
 }

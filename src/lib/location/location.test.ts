@@ -1,4 +1,4 @@
-import { PRESET_LOCATIONS, getCurrentLocation, loadSavedLocation, saveLocation, searchLocations, STORAGE_KEY } from '.'
+import { PRESET_LOCATIONS, getCurrentLocation, loadSavedLocation, placeToLocation, reverseGeocode, saveLocation, searchPlaces, STORAGE_KEY } from '.'
 import type { Location } from '../types'
 
 describe('PRESET_LOCATIONS', () => {
@@ -54,52 +54,98 @@ describe('getCurrentLocation', () => {
   })
 })
 
-describe('searchLocations', () => {
-  const response = {
-    results: [
-      { name: 'Ðà Lạt', latitude: 11.94646, longitude: 108.44193, elevation: 1483, timezone: 'Asia/Ho_Chi_Minh', country: 'Việt Nam', admin1: 'Lam Dong' },
-      { name: 'Paris', latitude: 48.85, longitude: 2.35, timezone: 'Europe/Paris', country: 'Pháp' },
-    ],
-  }
-  const fakeFetch = (body: unknown, ok = true) =>
-    vi.fn(async (url: string) => {
-      void url
-      return { ok, status: ok ? 200 : 500, json: async () => body } as Response
-    })
+const feature = (props: Record<string, string>, lon: number, lat: number) => ({
+  type: 'Feature',
+  properties: props,
+  geometry: { type: 'Point', coordinates: [lon, lat] },
+})
 
-  it('queries Open-Meteo geocoding in Vietnamese', async () => {
-    const f = fakeFetch(response)
-    await searchLocations('  Da Lat ', f)
-    const url = new URL(f.mock.calls[0][0])
-    expect(url.origin + url.pathname).toBe('https://geocoding-api.open-meteo.com/v1/search')
-    expect(url.searchParams.get('name')).toBe('Da Lat')
-    expect(url.searchParams.get('language')).toBe('vi')
-    expect(url.searchParams.get('count')).toBe('8')
+const fakeFetch = (body: unknown, ok = true) =>
+  vi.fn(async (url: string) => {
+    void url
+    return { ok, status: ok ? 200 : 500, json: async () => body } as Response
   })
 
-  it('maps results to Locations and fixes the Icelandic Ð in Vietnamese names', async () => {
-    const [dalat, paris] = await searchLocations('Da Lat', fakeFetch(response))
-    expect(dalat).toEqual({
-      name: 'Đà Lạt',
-      latitude: 11.94646,
-      longitude: 108.44193,
-      elevation: 1483,
-      timezone: 'Asia/Ho_Chi_Minh',
-      source: 'search',
-      detail: 'Lam Dong, Việt Nam',
-    })
-    expect(paris).toMatchObject({ name: 'Paris', elevation: 0, detail: 'Pháp' })
+describe('searchPlaces', () => {
+  const response = {
+    features: [
+      feature({ name: 'đồi chè cầu đất', street: 'Quốc lộ 20', county: 'Phường Xuân Trường - Đà Lạt', state: 'Lâm Đồng', country: 'Việt Nam', countrycode: 'VN' }, 108.5603, 11.8777),
+      feature({ name: 'Paris', state: 'Île-de-France', country: 'France', countrycode: 'FR', osm_value: 'city' }, 2.35, 48.85),
+      feature({ name: 'Paris', state: 'Île-de-France', country: 'France', countrycode: 'FR', osm_value: 'city' }, 2.35, 48.85),
+    ],
+  }
+
+  it('queries Photon, biased toward the current location', async () => {
+    const f = fakeFetch(response)
+    await searchPlaces('  doi che cau dat ', { latitude: 10.77, longitude: 106.7 }, f)
+    const url = new URL(f.mock.calls[0][0])
+    expect(url.origin + url.pathname).toBe('https://photon.komoot.io/api/')
+    expect(url.searchParams.get('q')).toBe('doi che cau dat')
+    expect(url.searchParams.get('lat')).toBe('10.77')
+    expect(url.searchParams.get('lon')).toBe('106.7')
+    expect(url.searchParams.get('limit')).toBe('8')
+    // Local (Vietnamese) names, not the browser language's translations.
+    expect(url.searchParams.get('lang')).toBe('default')
+  })
+
+  it('maps features to places with a readable detail line, dropping duplicates', async () => {
+    const places = await searchPlaces('x y', undefined, fakeFetch(response))
+    expect(places).toEqual([
+      {
+        name: 'Đồi chè cầu đất',
+        detail: 'Quốc lộ 20, Phường Xuân Trường - Đà Lạt, Lâm Đồng, Việt Nam',
+        latitude: 11.8777,
+        longitude: 108.5603,
+        countryCode: 'VN',
+      },
+      { name: 'Paris', detail: 'Île-de-France, France', latitude: 48.85, longitude: 2.35, countryCode: 'FR' },
+    ])
   })
 
   it('returns nothing for short queries without calling the API, and for no results', async () => {
     const f = fakeFetch(response)
-    expect(await searchLocations(' a ', f)).toEqual([])
+    expect(await searchPlaces(' a ', undefined, f)).toEqual([])
     expect(f).not.toHaveBeenCalled()
-    expect(await searchLocations('zzzz', fakeFetch({ generationtime_ms: 1 }))).toEqual([])
+    expect(await searchPlaces('zzzz', undefined, fakeFetch({ features: [] }))).toEqual([])
   })
 
   it('throws a Vietnamese error when the API fails', async () => {
-    await expect(searchLocations('Hue', fakeFetch({}, false))).rejects.toThrow(/tìm địa điểm/)
+    await expect(searchPlaces('Hue', undefined, fakeFetch({}, false))).rejects.toThrow(/tìm địa điểm/)
+  })
+})
+
+describe('placeToLocation', () => {
+  const place = { name: 'Đồi chè cầu đất', detail: 'Lâm Đồng, Việt Nam', latitude: 11.8777, longitude: 108.5603, countryCode: 'VN' }
+
+  it('looks up the time zone and elevation of the exact point', async () => {
+    const f = fakeFetch({ timezone: 'Asia/Ho_Chi_Minh', elevation: 1619 })
+    const loc = await placeToLocation(place, f)
+    expect(loc).toEqual({ ...place, countryCode: undefined, timezone: 'Asia/Ho_Chi_Minh', elevation: 1619, source: 'search' })
+    const url = new URL(f.mock.calls[0][0])
+    expect(url.searchParams.get('timezone')).toBe('auto')
+    expect(url.searchParams.get('latitude')).toBe('11.8777')
+  })
+
+  it('falls back to Vietnam time and sea level if the lookup fails', async () => {
+    const loc = await placeToLocation(place, fakeFetch({}, false))
+    expect(loc).toMatchObject({ timezone: 'Asia/Ho_Chi_Minh', elevation: 0 })
+  })
+})
+
+describe('reverseGeocode', () => {
+  it('names a GPS point by its ward or district, with the city below', async () => {
+    const f = fakeFetch({
+      features: [feature({ name: 'Khuôn viên UBND', district: 'Sài Gòn', city: 'Thành phố Hồ Chí Minh', country: 'Việt Nam', countrycode: 'VN' }, 106.7, 10.77)],
+    })
+    expect(await reverseGeocode(10.7769, 106.7009, f)).toEqual({ name: 'Sài Gòn', detail: 'Thành phố Hồ Chí Minh, Việt Nam' })
+    const url = new URL(f.mock.calls[0][0])
+    expect(url.origin + url.pathname).toBe('https://photon.komoot.io/reverse')
+    expect(url.searchParams.get('lang')).toBe('default')
+  })
+
+  it('returns null when nothing is found or the request fails', async () => {
+    expect(await reverseGeocode(0, 0, fakeFetch({ features: [] }))).toBeNull()
+    expect(await reverseGeocode(0, 0, fakeFetch({}, false))).toBeNull()
   })
 })
 
