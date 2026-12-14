@@ -18,8 +18,8 @@ export default {
         glow: '#ff7a6e',
       },
       fontFamily: {
-        body: ['system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
-        mono: ['ui-monospace', '"SF Mono"', 'Menlo', 'monospace'],
+        display: ['Fraunces', 'Georgia', 'serif'],
+        body: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
       },
     },
   },

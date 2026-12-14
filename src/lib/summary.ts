@@ -1,0 +1,81 @@
+/** Plain-language summary of a night, and small helpers the UI shares. */
+import { formatPercent, formatTime } from './format'
+import { addDays, localDateString, timeZoneOffsetMs } from './time'
+import type { CloudForecast, MoonInfo, NightWindow, PlanetVisibility } from './types'
+
+export interface TonightSummary {
+  headline: string
+  planets: string
+  moon: string
+}
+
+function listVi(items: string[]): string {
+  if (items.length <= 1) return items.join('')
+  return `${items.slice(0, -1).join(', ')} và ${items.at(-1)}`
+}
+
+/** Time a body spends above the horizon within [from, to], or null if none. */
+export function upInterval(
+  rise: Date | null,
+  set: Date | null,
+  peakAltitude: number,
+  from: Date,
+  to: Date,
+): { start: Date; end: Date } | null {
+  let start: Date
+  let end: Date
+  if (rise && set) [start, end] = [rise, set]
+  else if (rise) [start, end] = [rise, to]
+  else if (set) [start, end] = [from, set]
+  else if (peakAltitude > 0) [start, end] = [from, to]
+  else return null
+  if (start < from) start = from
+  if (end > to) end = to
+  return end > start ? { start, end } : null
+}
+
+function moonLine(moon: MoonInfo, night: NightWindow, timeZone: string): string {
+  const lead = `${moon.phaseName}, sáng ${formatPercent(moon.illumination)}`
+  const up = upInterval(moon.rise, moon.set, moon.peak.altitude, night.darkStart, night.darkEnd)
+  const darkMs = night.darkEnd.getTime() - night.darkStart.getTime()
+  const upMs = up ? up.end.getTime() - up.start.getTime() : 0
+  if (moon.illumination >= 0.6 && upMs > darkMs / 3) return `${lead}: sẽ lấn ánh các sao mờ.`
+  if (!up) return `${lead}, không lên trong lúc trời tối.`
+  if (upMs >= darkMs - 60_000) return `${lead}, ở trên trời cả đêm.`
+  if (up.start > night.darkStart) return `${lead}, mọc lúc ${formatTime(up.start, timeZone)}.`
+  return `${lead}, lặn lúc ${formatTime(up.end, timeZone)}.`
+}
+
+export function summarizeTonight(input: {
+  night: NightWindow
+  planets: PlanetVisibility[]
+  moon: MoonInfo
+  forecast: CloudForecast | null
+  timeZone: string
+}): TonightSummary {
+  const { night, planets, moon, forecast, timeZone } = input
+  const t = (d: Date) => formatTime(d, timeZone)
+
+  const overcast = !!forecast && !forecast.bestWindow && forecast.hours.length > 0
+  let headline: string
+  if (forecast?.bestWindow) headline = `Trời quang từ ${t(forecast.bestWindow.start)} đến ${t(forecast.bestWindow.end)}`
+  else if (overcast) headline = 'Nhiều mây cả đêm'
+  else headline = `Trời tối từ ${t(night.darkStart)} đến ${t(night.darkEnd)}`
+
+  const visible = planets.filter((p) => p.visible).sort((a, b) => a.magnitude - b.magnitude)
+  const names = listVi(visible.map((p) => p.name))
+  const planetLine = visible.length
+    ? overcast
+      ? `Nếu mây tan, sẽ thấy ${names}.`
+      : `Thấy được ${names}.`
+    : 'Không có hành tinh nào lên cao trong lúc trời tối.'
+
+  return { headline, planets: planetLine, moon: moonLine(moon, night, timeZone) }
+}
+
+/** The night the user most likely means right now: before 06:00 it is still last night. */
+export function tonightDate(now: Date, timeZone: string): string {
+  const today = localDateString(now, timeZone)
+  const localHour = new Date(now.getTime() + timeZoneOffsetMs(now, timeZone)).getUTCHours()
+  return localHour < 6 ? addDays(today, -1) : today
+}
