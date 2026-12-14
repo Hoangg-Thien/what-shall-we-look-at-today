@@ -115,6 +115,25 @@ export interface MilkyWayInfo {
   nextVisibleDate: string | null
 }
 
+/** One pass of the ISS across the sky while it is visible (sunlit, observer in darkness, ≥ 10° up). */
+export interface IssPass {
+  start: Date
+  /** Azimuth where it appears, degrees. */
+  startAzimuth: number
+  end: Date
+  /** Azimuth where it disappears (sets or enters Earth's shadow), degrees. */
+  endAzimuth: number
+  /** Highest point while visible. */
+  peak: SkyPosition
+}
+
+export interface IssInfo {
+  /** Visible passes between sunset and sunrise of the night. */
+  tonight: IssPass[]
+  /** If none tonight: the next visible pass within a week, else null. */
+  next: IssPass | null
+}
+
 export type MoonPhaseName =
   | 'new'
   | 'waxing-crescent'

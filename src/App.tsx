@@ -3,6 +3,7 @@ import { AirQualityCard } from './components/AirQualityCard'
 import { CloudTimeline } from './components/CloudTimeline'
 import { EventList } from './components/EventList'
 import { LocationPicker } from './components/LocationPicker'
+import { IssCard } from './components/IssCard'
 import { MilkyWayCard } from './components/MilkyWayCard'
 import { MoonCard } from './components/MoonCard'
 import { ShareButton } from './components/ShareButton'
@@ -11,6 +12,7 @@ import { TonightSummary } from './components/TonightSummary'
 import { VisibilityTimeline } from './components/VisibilityTimeline'
 import { useKeyedAsync } from './hooks/useKeyedAsync'
 import { getUpcomingEvents } from './lib/astro/events'
+import { fetchIssTle, getIssInfo } from './lib/astro/iss'
 import { getMilkyWay } from './lib/astro/milkyWay'
 import { getMoonInfo, getNightWindow, getPlanetsTonight } from './lib/astro/sky'
 import { DEFAULT_LOCATION, loadSavedLocation, saveLocation } from './lib/location'
@@ -46,6 +48,7 @@ export default function App() {
   const placeKey = `${location.latitude},${location.longitude},${date}`
   const clouds = useKeyedAsync(`clouds:${placeKey}`, () => fetchCloudForecast(location, sky.night))
   const air = useKeyedAsync(`air:${placeKey}`, () => fetchAirQuality(location, sky.night))
+  const iss = useKeyedAsync(`iss:${placeKey}`, async () => getIssInfo(await fetchIssTle(), location, sky.night))
 
   const summary = summarizeTonight({ ...sky, forecast: clouds.value, timeZone: tz, events })
   // "Now" for the chosen night: the real time tonight, else that evening.
@@ -116,14 +119,17 @@ export default function App() {
         <div className="grid gap-4 sm:grid-cols-2">
           <MoonCard moon={sky.moon} timeZone={tz} />
           <MilkyWayCard info={milkyWay} timeZone={tz} />
+          <div className="sm:col-span-2">
+            <IssCard info={iss.value} loading={iss.loading} error={iss.error} timeZone={tz} />
+          </div>
         </div>
 
         <EventList events={events} timeZone={tz} now={reference} night={sky.night} nightLabel={isTonight ? 'Đêm nay' : 'Đêm đang xem'} />
       </main>
 
       <footer className="mt-16 border-t border-line pt-4 text-sm text-faint">
-        Giờ theo múi giờ {tz}. Thiên văn tính bằng astronomy-engine; mây và không khí từ Open-Meteo; địa điểm từ
-        OpenStreetMap (Photon).
+        Giờ theo múi giờ {tz}. Thiên văn tính bằng astronomy-engine; quỹ đạo ISS từ CelesTrak, tính bằng
+        satellite.js; mây và không khí từ Open-Meteo; địa điểm từ OpenStreetMap (Photon).
       </footer>
     </div>
   )
