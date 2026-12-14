@@ -1,0 +1,130 @@
+/**
+ * Hourly cloud forecast from Open-Meteo (free, no key) and a 0–100 "clear
+ * sky" score for each hour of the night.
+ */
+import { addDays } from '../time'
+import type { CloudForecast, CloudHour, Location, NightWindow, ViewingWindow } from '../types'
+
+const HOURLY = [
+  'cloud_cover',
+  'cloud_cover_low',
+  'cloud_cover_mid',
+  'cloud_cover_high',
+  'visibility',
+  'relative_humidity_2m',
+] as const
+
+const HOUR = 3_600_000
+
+/** Hours scoring at least this are "good" for findBestWindow. */
+export const GOOD_SCORE = 60
+
+type Conditions = Omit<CloudHour, 'time' | 'score'>
+
+/**
+ * 0 (overcast) – 100 (perfectly clear).
+ * Cloud counts most: low cloud fully, mid at 70%, thin high cloud at 40%,
+ * blended with total cover. Haze (visibility under 20 km) costs up to 25
+ * points and humidity over 80% up to 10, since both dim faint objects.
+ */
+export function clarityScore(c: Conditions): number {
+  const layered = Math.min(100, c.cloudCoverLow + 0.7 * c.cloudCoverMid + 0.4 * c.cloudCoverHigh)
+  const cloud = 0.5 * c.cloudCover + 0.5 * layered
+  const vis = Math.max(2000, Math.min(20000, c.visibility))
+  const hazePenalty = (25 * (20000 - vis)) / 18000
+  const humidityPenalty = c.relativeHumidity > 80 ? Math.min(10, (c.relativeHumidity - 80) / 2) : 0
+  return Math.round(Math.max(0, Math.min(100, 100 - cloud - hazePenalty - humidityPenalty)))
+}
+
+/**
+ * Longest run of consecutive hours scoring ≥ GOOD_SCORE; ties go to the
+ * higher average. Null when no hour qualifies.
+ */
+export function findBestWindow(hours: CloudHour[]): ViewingWindow | null {
+  let best: { from: number; to: number; avg: number } | null = null
+  let i = 0
+  while (i < hours.length) {
+    if (hours[i].score < GOOD_SCORE) {
+      i++
+      continue
+    }
+    let j = i
+    while (
+      j + 1 < hours.length &&
+      hours[j + 1].score >= GOOD_SCORE &&
+      hours[j + 1].time.getTime() - hours[j].time.getTime() === HOUR
+    ) {
+      j++
+    }
+    const run = hours.slice(i, j + 1)
+    const avg = run.reduce((s, h) => s + h.score, 0) / run.length
+    const len = j - i
+    if (!best || len > best.to - best.from || (len === best.to - best.from && avg > best.avg)) {
+      best = { from: i, to: j, avg }
+    }
+    i = j + 1
+  }
+  if (!best) return null
+  return {
+    start: hours[best.from].time,
+    end: new Date(hours[best.to].time.getTime() + HOUR),
+    averageScore: Math.round(best.avg),
+  }
+}
+
+export function buildForecastUrl(location: Location, night: NightWindow): string {
+  const params = new URLSearchParams({
+    latitude: String(location.latitude),
+    longitude: String(location.longitude),
+    hourly: HOURLY.join(','),
+    timezone: 'auto',
+    timeformat: 'unixtime',
+    start_date: night.date,
+    end_date: addDays(night.date, 1),
+  })
+  return `https://api.open-meteo.com/v1/forecast?${params}`
+}
+
+interface OpenMeteoResponse {
+  hourly: { time: number[] } & Record<(typeof HOURLY)[number], (number | null)[]>
+}
+
+/**
+ * Forecast hours overlapping the night's dark window, scored, plus the best
+ * viewing window. Throws an Error with a Vietnamese message on failure, e.g.
+ * when the date is beyond Open-Meteo's 16-day horizon.
+ */
+export async function fetchCloudForecast(
+  location: Location,
+  night: NightWindow,
+  fetchImpl: (url: string) => Promise<Response> = fetch,
+): Promise<CloudForecast> {
+  let res: Response
+  try {
+    res = await fetchImpl(buildForecastUrl(location, night))
+  } catch {
+    throw new Error('Không tải được dự báo mây. Kiểm tra kết nối mạng.')
+  }
+  if (!res.ok) throw new Error(`Không có dự báo mây cho ngày này (lỗi ${res.status}).`)
+  const { hourly } = (await res.json()) as OpenMeteoResponse
+
+  const start = night.darkStart.getTime()
+  const end = night.darkEnd.getTime()
+  const hours: CloudHour[] = []
+  hourly.time.forEach((sec, i) => {
+    const t = sec * 1000
+    if (t + HOUR <= start || t >= end) return
+    const cloudCover = hourly.cloud_cover[i]
+    if (cloudCover == null) return
+    const conditions: Conditions = {
+      cloudCover,
+      cloudCoverLow: hourly.cloud_cover_low[i] ?? cloudCover,
+      cloudCoverMid: hourly.cloud_cover_mid[i] ?? 0,
+      cloudCoverHigh: hourly.cloud_cover_high[i] ?? 0,
+      visibility: hourly.visibility[i] ?? 20000,
+      relativeHumidity: hourly.relative_humidity_2m[i] ?? 70,
+    }
+    hours.push({ time: new Date(t), ...conditions, score: clarityScore(conditions) })
+  })
+  return { hours, bestWindow: findBestWindow(hours) }
+}
