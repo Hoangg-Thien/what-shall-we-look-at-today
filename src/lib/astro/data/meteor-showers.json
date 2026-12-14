@@ -1,0 +1,15 @@
+{
+  "_source": "IMO Meteor Shower Calendar. solarLongitude is the peak, J2000 degrees; radiant RA in hours, Dec in degrees (J2000), at peak.",
+  "showers": [
+    { "id": "quadrantids", "name": "Quadrantids", "nameVi": "Mưa sao băng Quadrantids", "solarLongitude": 283.15, "zhr": 80, "ra": 15.33, "dec": 49, "speed": 41 },
+    { "id": "lyrids", "name": "Lyrids", "nameVi": "Mưa sao băng Thiên Cầm (Lyrids)", "solarLongitude": 32.32, "zhr": 18, "ra": 18.07, "dec": 34, "speed": 49 },
+    { "id": "eta-aquariids", "name": "Eta Aquariids", "nameVi": "Mưa sao băng Eta Bảo Bình (Eta Aquariids)", "solarLongitude": 45.5, "zhr": 50, "ra": 22.53, "dec": -1, "speed": 66 },
+    { "id": "southern-delta-aquariids", "name": "Southern Delta Aquariids", "nameVi": "Mưa sao băng Nam Delta Bảo Bình", "solarLongitude": 127, "zhr": 25, "ra": 22.67, "dec": -16, "speed": 41 },
+    { "id": "perseids", "name": "Perseids", "nameVi": "Mưa sao băng Anh Tiên (Perseids)", "solarLongitude": 140.0, "zhr": 100, "ra": 3.2, "dec": 58, "speed": 59 },
+    { "id": "draconids", "name": "Draconids", "nameVi": "Mưa sao băng Thiên Long (Draconids)", "solarLongitude": 195.4, "zhr": 10, "ra": 17.47, "dec": 54, "speed": 20 },
+    { "id": "orionids", "name": "Orionids", "nameVi": "Mưa sao băng Lạp Hộ (Orionids)", "solarLongitude": 208, "zhr": 20, "ra": 6.33, "dec": 16, "speed": 66 },
+    { "id": "leonids", "name": "Leonids", "nameVi": "Mưa sao băng Sư Tử (Leonids)", "solarLongitude": 235.27, "zhr": 15, "ra": 10.13, "dec": 22, "speed": 71 },
+    { "id": "geminids", "name": "Geminids", "nameVi": "Mưa sao băng Song Tử (Geminids)", "solarLongitude": 262.2, "zhr": 150, "ra": 7.47, "dec": 33, "speed": 35 },
+    { "id": "ursids", "name": "Ursids", "nameVi": "Mưa sao băng Tiểu Hùng (Ursids)", "solarLongitude": 270.7, "zhr": 10, "ra": 14.47, "dec": 76, "speed": 33 }
+  ]
+}
