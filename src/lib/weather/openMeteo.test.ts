@@ -117,9 +117,16 @@ describe('fetchCloudForecast', () => {
     expect(fc.hours.map((x) => x.time.getUTCHours())).not.toContain(12)
   })
 
-  it('throws a readable error when the request fails', async () => {
-    await expect(fetchCloudForecast(mockLocation, mockNight, fakeFetch({ reason: 'out of range' }, false))).rejects.toThrow(
-      /dự báo/,
+  it('explains that dates past the forecast horizon have no forecast', async () => {
+    await expect(fetchCloudForecast(mockLocation, mockNight, fakeFetch({ error: true }, false))).rejects.toThrow(
+      'Dự báo mây chỉ có cho khoảng 2 tuần tới.',
     )
+  })
+
+  it('throws a readable error when the network fails', async () => {
+    const offline = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    await expect(fetchCloudForecast(mockLocation, mockNight, offline)).rejects.toThrow(/Không tải được dự báo mây/)
   })
 })

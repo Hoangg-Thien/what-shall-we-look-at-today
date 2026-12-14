@@ -105,7 +105,9 @@ export async function fetchCloudForecast(
   } catch {
     throw new Error('Không tải được dự báo mây. Kiểm tra kết nối mạng.')
   }
-  if (!res.ok) throw new Error(`Không có dự báo mây cho ngày này (lỗi ${res.status}).`)
+  // Open-Meteo answers 400 for dates outside its ~16-day forecast range.
+  if (res.status === 400) throw new Error('Dự báo mây chỉ có cho khoảng 2 tuần tới.')
+  if (!res.ok) throw new Error(`Không tải được dự báo mây (lỗi ${res.status}).`)
   const { hourly } = (await res.json()) as OpenMeteoResponse
 
   const start = night.darkStart.getTime()
