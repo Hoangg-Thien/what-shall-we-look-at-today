@@ -48,7 +48,20 @@ export function LocationPicker({
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const panelId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const closeOutside = ({ target }: MouseEvent) => {
+      if (target instanceof Node && !triggerRef.current?.contains(target) && !panelRef.current?.contains(target)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('click', closeOutside, true)
+    return () => document.removeEventListener('click', closeOutside, true)
+  }, [open])
 
   const trimmed = query.trim()
   const { latitude, longitude } = location
@@ -91,6 +104,7 @@ export function LocationPicker({
   return (
     <div className="min-w-0 flex-1">
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
@@ -108,7 +122,7 @@ export function LocationPicker({
       </button>
 
       {open && (
-        <div id={panelId} className="absolute inset-x-0 top-full z-20 mt-2 space-y-4 rounded-2xl border border-line bg-panel p-4 shadow-2xl shadow-black/40">
+        <div ref={panelRef} id={panelId} className="absolute inset-x-0 top-full z-20 mt-2 space-y-4 rounded-2xl border border-line bg-panel p-4 shadow-2xl shadow-black/40">
           <button
             type="button"
             onClick={() => run('gps', locate)}

@@ -5,6 +5,18 @@ import { mockLocation } from '@/test/mocks'
 import type { Location } from '@/lib/types'
 
 describe('LocationPicker', () => {
+  it('stays open for clicks inside and closes on an outside click without selecting', () => {
+    const onChange = vi.fn()
+    render(<LocationPicker location={mockLocation} onChange={onChange} />)
+    const trigger = screen.getByRole('button', { name: /TP. Hồ Chí Minh/ })
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('searchbox'))
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(document.body)
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('opens, picks a preset city and closes', () => {
     const onChange = vi.fn()
     render(<LocationPicker location={mockLocation} onChange={onChange} />)
