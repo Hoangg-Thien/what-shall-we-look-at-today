@@ -68,9 +68,12 @@ export interface PlanetVisibility {
   id: PlanetId
   /** Vietnamese name, e.g. "Sao Mộc". */
   name: string
-  /** Next rise after local noon of the night's date, null if none within 24 h. */
+  /**
+   * Rise and set of the pass that matters tonight: if the body is up at dusk,
+   * the rise before dusk and the set after it; otherwise the next rise after
+   * dusk and the set after that. Null when none within a day.
+   */
   rise: Date | null
-  /** Next set after local noon of the night's date, null if none within 24 h. */
   set: Date | null
   /** Highest point inside the dark window. */
   peak: SkyPosition
@@ -103,9 +106,8 @@ export interface MoonInfo {
   phaseName: string
   /** Lit fraction of the disc, 0–1. */
   illumination: number
-  /** Next moonrise after local noon of the night's date, null if none within 24 h. */
+  /** Same rule as PlanetVisibility.rise/set. */
   rise: Date | null
-  /** Next moonset after local noon of the night's date, null if none within 24 h. */
   set: Date | null
   /** Highest point inside the dark window (may be below 0 if it stays down). */
   peak: SkyPosition
