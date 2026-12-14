@@ -1,3 +1,4 @@
+import { fetchWeather } from './fetchWeather'
 /**
  * Hourly cloud forecast from Open-Meteo (free, no key) and a 0–100 "clear
  * sky" score for each hour of the night.
@@ -104,7 +105,7 @@ interface OpenMeteoResponse {
 export async function fetchCloudForecast(
   location: Location,
   night: NightWindow,
-  fetchImpl: (url: string) => Promise<Response> = fetch,
+  fetchImpl: (url: string) => Promise<Response> = fetchWeather,
 ): Promise<CloudForecast> {
   let res: Response
   try {

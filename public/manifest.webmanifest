@@ -1,0 +1,17 @@
+{
+  "name": "Tối nay ngắm gì?",
+  "short_name": "Ngắm gì?",
+  "description": "Tối nay ở chỗ bạn ngắm được gì, trời có quang không.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#091122",
+  "theme_color": "#091122",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

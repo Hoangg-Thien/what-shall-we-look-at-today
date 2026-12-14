@@ -1,3 +1,4 @@
+import { fetchWeather } from './fetchWeather'
 /**
  * Air quality from Open-Meteo's air-quality API (free, no key) for the exact
  * coordinates: the reading now and the worst hour of the night.
@@ -50,7 +51,7 @@ function reading(time: number, usAqi: Num, pm25: Num, pm10: Num): AirQualityRead
 export async function fetchAirQuality(
   location: Location,
   night: NightWindow,
-  fetchImpl: (url: string) => Promise<Response> = fetch,
+  fetchImpl: (url: string) => Promise<Response> = fetchWeather,
 ): Promise<AirQuality> {
   let res: Response
   try {
