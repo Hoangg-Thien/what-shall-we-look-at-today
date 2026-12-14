@@ -1,3 +1,4 @@
+import { isTimeZone } from '../time'
 import type { Location } from '../types'
 
 export const STORAGE_KEY = 'toi-nay-ngam-gi:location'
@@ -15,10 +16,11 @@ function isLocation(v: unknown): v is Location {
   const l = v as Record<string, unknown>
   return (
     typeof l.name === 'string' &&
-    typeof l.latitude === 'number' &&
-    typeof l.longitude === 'number' &&
-    typeof l.elevation === 'number' &&
-    typeof l.timezone === 'string' &&
+    typeof l.latitude === 'number' && Math.abs(l.latitude) <= 90 &&
+    typeof l.longitude === 'number' && Math.abs(l.longitude) <= 180 &&
+    Number.isFinite(l.elevation) &&
+    (l.detail === undefined || typeof l.detail === 'string') &&
+    typeof l.timezone === 'string' && isTimeZone(l.timezone) &&
     (l.source === 'gps' || l.source === 'search' || l.source === 'preset' || l.source === 'link')
   )
 }
@@ -43,3 +45,26 @@ export function saveLocation(location: Location, storage: Storage | undefined = 
     // Private browsing or quota: not worth bothering the user about.
   }
 }
+
+const FAVORITES_KEY = 'toi-nay-ngam-gi:favorites'
+
+export function loadFavorites(storage = browserStorage()): Location[] {
+  try {
+    const places: unknown = JSON.parse(storage?.getItem(FAVORITES_KEY) ?? '[]')
+    return Array.isArray(places) ? places.filter(isLocation) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveFavorites(places: Location[], storage = browserStorage()): boolean {
+  if (!storage) return false
+  try {
+    storage.setItem(FAVORITES_KEY, JSON.stringify(places))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const samePlace = (a: Location, b: Location) => a.latitude === b.latitude && a.longitude === b.longitude

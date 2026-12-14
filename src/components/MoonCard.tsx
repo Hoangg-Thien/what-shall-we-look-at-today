@@ -1,6 +1,7 @@
 import { azimuthToDirection, formatAltitude, formatPercent, formatTime } from '../lib/format'
 import { litPath } from '../lib/moonShape'
-import type { MoonInfo } from '../lib/types'
+import { moonImpact } from '../lib/summary'
+import type { MoonInfo, NightWindow } from '../lib/types'
 
 export function MoonPhaseIcon({ moon, size = 96 }: { moon: MoonInfo; size?: number }) {
   const r = 46
@@ -13,10 +14,10 @@ export function MoonPhaseIcon({ moon, size = 96 }: { moon: MoonInfo; size?: numb
   )
 }
 
-export function MoonCard({ moon, timeZone }: { moon: MoonInfo; timeZone: string }) {
+export function MoonCard({ moon, night, timeZone }: { moon: MoonInfo; night: NightWindow; timeZone: string }) {
   const t = (d: Date | null) => formatTime(d, timeZone)
   return (
-    <section aria-labelledby="moon-title" className="flex items-center gap-5 rounded-2xl border border-line bg-panel/80 p-5">
+    <section aria-labelledby="moon-title" className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-2xl border border-line bg-panel/80 p-5">
       <MoonPhaseIcon moon={moon} />
       <div className="min-w-0">
         <h2 id="moon-title" className="font-display text-2xl text-ink">
@@ -29,6 +30,7 @@ export function MoonCard({ moon, timeZone }: { moon: MoonInfo; timeZone: string 
             ` Lúc trời tối, cao nhất ${formatAltitude(moon.peak.altitude)} hướng ${azimuthToDirection(moon.peak.azimuth)}.`}
         </p>
       </div>
+      <p className="col-span-2 text-sm text-accent">{moonImpact(moon, night, timeZone)}</p>
     </section>
   )
 }

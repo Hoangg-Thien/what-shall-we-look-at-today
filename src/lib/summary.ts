@@ -1,6 +1,7 @@
 /** Plain-language summary of a night, and small helpers the UI shares. */
 import { formatPercent, formatTime } from './format'
 import { addDays, localDateString, timeZoneOffsetMs, zonedTimeToUtc } from './time'
+import { BRIGHT_MOON } from './types'
 import type { CloudForecast, MoonInfo, NightWindow, PlanetVisibility, SkyEvent } from './types'
 
 export interface TonightSummary {
@@ -41,6 +42,16 @@ export function upInterval(
   if (start < from) start = from
   if (end > to) end = to
   return end > start ? { start, end } : null
+}
+
+export function moonImpact(moon: MoonInfo, night: NightWindow, timeZone: string): string {
+  const up = upInterval(moon.rise, moon.set, moon.peak.altitude, night.darkStart, night.darkEnd)
+  if (!up) return 'Trăng ở dưới đường chân trời khi trời tối, không cản trở ngắm sao.'
+  if (moon.illumination < BRIGHT_MOON) return 'Trăng mờ, ít ảnh hưởng đến việc ngắm sao.'
+  const impact = moon.illumination >= 0.6 ? 'Ánh trăng lấn át nhiều sao mờ.' : 'Ánh trăng làm nền trời sáng hơn.'
+  if (up.start > night.darkStart) return `${impact} Nên ngắm trước ${formatTime(up.start, timeZone)} khi trăng chưa mọc.`
+  if (up.end < night.darkEnd) return `${impact} Nên ngắm sau ${formatTime(up.end, timeZone)} khi trăng đã lặn.`
+  return `${impact} Trăng hiện diện suốt đêm, nên ưu tiên các hành tinh sáng.`
 }
 
 function moonLine(moon: MoonInfo, night: NightWindow, timeZone: string): string {

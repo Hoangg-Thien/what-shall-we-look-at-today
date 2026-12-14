@@ -1,3 +1,4 @@
+import { mockCloudForecast } from '../mocks'
 import { getMilkyWay } from './milkyWay'
 import { getNightWindow } from './sky'
 import { MIN_VISIBLE_ALTITUDE, type Location } from '../types'
@@ -47,4 +48,20 @@ describe('getMilkyWay', () => {
       expect(fullMoonish.moonFree.end.getTime()).toBeLessThanOrEqual(fullMoonish.window!.end.getTime())
     }
   })
+})
+
+it('recommends only clear hours with the core high and no bright Moon', () => {
+  const night = getNightWindow(hcmc, '2026-07-14')
+  const clear = { ...mockCloudForecast.hours[3], time: new Date('2026-07-14T15:00:00Z') }
+  const rainy = { ...clear, precipitationProbability: 80 }
+  expect(getMilkyWay(hcmc, night).photo).toBeUndefined()
+  expect(getMilkyWay(hcmc, night, [rainy]).photo).toBeNull()
+  const photo = getMilkyWay(hcmc, night, [clear]).photo!
+  expect(+photo.start).toBeGreaterThanOrEqual(+clear.time)
+  expect(+photo.end).toBeLessThanOrEqual(+clear.time + 3_600_000)
+  expect(+photo.peak.time).toBeGreaterThanOrEqual(+photo.start)
+  expect(+photo.peak.time).toBeLessThanOrEqual(+photo.end)
+  expect(photo.peak.altitude).toBeGreaterThanOrEqual(MIN_VISIBLE_ALTITUDE)
+  const full = getNightWindow(hcmc, '2026-07-29')
+  expect(getMilkyWay(hcmc, full, [{ ...clear, time: new Date('2026-07-29T15:00:00Z') }]).photo).toBeNull()
 })

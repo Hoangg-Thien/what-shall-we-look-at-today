@@ -13,6 +13,19 @@ interface Props {
   nightLabel?: string
 }
 
+function calendarLink(event: SkyEvent, timeZone: string) {
+  const stamp = (date: Date) => date.toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z'
+  const end = new Date(+event.time + 30 * 60_000)
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title,
+    dates: `${stamp(event.time)}/${stamp(end)}`,
+    ctz: timeZone,
+    details: event.description,
+  })
+  return `https://calendar.google.com/calendar/render?${params}`
+}
+
 function facts(e: SkyEvent): string | null {
   switch (e.kind) {
     case 'meteor-shower':
@@ -76,9 +89,14 @@ export function EventList({ events, timeZone, now, night, nightLabel = 'Đêm na
                   {onNight && (
                     <span className="mt-1 inline-block rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-night">{nightLabel}</span>
                   )}
-                  {past && <p className="mt-0.5 text-sm text-accent">Vừa qua đỉnh, đêm nay vẫn còn sao băng.</p>}
+                  {past && e.kind === 'meteor-shower' && <p className="mt-0.5 text-sm text-accent">Vừa qua đỉnh, đêm nay vẫn còn sao băng.</p>}
                   <p className="mt-0.5 text-sm text-muted">{e.description}</p>
                   {extra && <p className="mt-0.5 text-sm text-ink">{extra}</p>}
+                  <a href={calendarLink(e, timeZone)} target="_blank" rel="noopener noreferrer"
+                    aria-label={`Thêm vào Google Calendar · ${e.title}`}
+                    className="inline-block py-2 text-sm text-accent hover:underline focus-visible:outline-accent">
+                    Thêm vào Google Calendar ↗
+                  </a>
                 </div>
               </li>
             )

@@ -99,8 +99,9 @@ describe('PlanetCard and MoonCard', () => {
   })
 
   it('draws the moon phase', () => {
-    render(<MoonCard moon={mockMoon} timeZone={tz} />)
+    render(<MoonCard night={mockNight} moon={mockMoon} timeZone={tz} />)
     expect(screen.getByRole('img', { name: 'Trăng lưỡi liềm đầu tháng, sáng 27%' })).toBeInTheDocument()
+    expect(screen.getByText(/Nên ngắm sau 21:50/)).toBeInTheDocument()
     expect(screen.getByText(/Mọc 10:00, lặn 21:50/)).toBeInTheDocument()
   })
 })
@@ -112,6 +113,12 @@ describe('EventList', () => {
     expect(items).toHaveLength(mockEvents.length)
     const gem = items[0]
     expect(within(gem).getByText('Mưa sao băng Song Tử (Geminids)')).toBeInTheDocument()
+    const link = within(gem).getByRole('link', { name: /Thêm vào Google Calendar/ }) as HTMLAnchorElement
+    const calendar = new URL(link.href)
+    expect(calendar.origin).toBe('https://calendar.google.com')
+    expect(calendar.searchParams.get('text')).toBe(mockEvents[0].title)
+    expect(calendar.searchParams.get('dates')).toBe('20261214T070000Z/20261214T073000Z')
+    expect(calendar.searchParams.get('ctz')).toBe(tz)
     expect(within(gem).getByText('T2, 14/12')).toBeInTheDocument()
     expect(within(gem).getByText(/Vừa qua đỉnh/)).toBeInTheDocument()
     expect(within(items[1]).queryByText(/Vừa qua đỉnh/)).toBeNull()
@@ -216,7 +223,7 @@ describe('MilkyWayCard', () => {
     )
     expect(screen.getByText('19:00–00:30')).toBeInTheDocument()
     expect(screen.getByText(/Cao nhất 50° hướng Nam lúc 19:45/)).toBeInTheDocument()
-    expect(screen.getByText(/Đẹp nhất 21:00–00:30, khi trăng không làm lóa/)).toBeInTheDocument()
+    expect(screen.getByText(/Từ 21:00 đến 00:30, trăng không làm lóa/)).toBeInTheDocument()
   })
 
   it('says when it comes back if it cannot be seen', () => {

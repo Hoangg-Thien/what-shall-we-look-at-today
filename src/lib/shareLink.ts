@@ -1,16 +1,8 @@
+import { isTimeZone } from './time'
 /** Encode a place and night in the URL so a link opens the same view. */
 import type { Location } from './types'
 
 const round5 = (x: number) => Math.round(x * 1e5) / 1e5
-
-function isTimeZone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: tz })
-    return true
-  } catch {
-    return false
-  }
-}
 
 function isDate(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false

@@ -4,13 +4,12 @@
  */
 import { Body, Horizon, Illumination, type Observer } from 'astronomy-engine'
 import { getNightWindow, observerFor, positionAt } from './sky'
+import { isGood } from '../weather/openMeteo'
 import { addDays } from '../time'
-import { MIN_VISIBLE_ALTITUDE, type Location, type MilkyWayInfo, type NightWindow, type SkyPosition } from '../types'
+import { BRIGHT_MOON, MIN_VISIBLE_ALTITUDE, type CloudHour, type Location, type MilkyWayInfo, type NightWindow, type SkyPosition } from '../types'
 
 /** Galactic centre, J2000 (Sgr A*). Precession since 2000 moves it < 0.4°, below what matters here. */
 const CORE = { ra: 17.7611, dec: -29.0078 }
-/** A Moon lit more than this washes out the Milky Way when it is up. */
-const BRIGHT_MOON = 0.25
 const STEP = 5 * 60_000
 
 function coreAt(time: Date, obs: Observer): SkyPosition {
@@ -62,9 +61,9 @@ function nextVisible(location: Location, date: string): string | null {
   return null
 }
 
-export function getMilkyWay(location: Location, night: NightWindow): MilkyWayInfo {
+export function getMilkyWay(location: Location, night: NightWindow, hours: CloudHour[] = []): MilkyWayInfo {
   const obs = observerFor(location)
-  const { times, peak, window } = coreWindow(obs, night, STEP)
+  const { times, core, peak, window } = coreWindow(obs, night, STEP)
   if (!window) return { window: null, peak, moonFree: null, nextVisibleDate: nextVisible(location, night.date) }
 
   const inWindow = (t: Date) => t >= window.start && t <= window.end
@@ -73,5 +72,18 @@ export function getMilkyWay(location: Location, night: NightWindow): MilkyWayInf
     const moonUp = positionAt(Body.Moon, t, obs).altitude > 0
     return !moonUp || Illumination(Body.Moon, t).phase_fraction < BRIGHT_MOON
   })
-  return { window, peak, moonFree: longestRun(times, (i) => moonDark[i]), nextVisibleDate: null }
+  // Check every moon-free stretch, including shorter ones outside the night's best weather.
+  const available = hours.filter((h) => +h.time < +window.end && +h.time + 3_600_000 > +window.start)
+  const clear = available.filter(isGood)
+  const run = longestRun(times, (i) => night.isAstronomicallyDark && moonDark[i] &&
+    clear.some((h) => times[i] >= h.time && +times[i] < +h.time + 3_600_000))
+  const photo = run ? {
+    ...run,
+    peak: core.filter((p) => p.time >= run.start && p.time <= run.end)
+      .reduce((a, b) => b.altitude > a.altitude ? b : a),
+  } : null
+  return {
+    window, peak, moonFree: longestRun(times, (i) => moonDark[i]), nextVisibleDate: null,
+    photo: available.length && night.isAstronomicallyDark ? photo : undefined,
+  }
 }

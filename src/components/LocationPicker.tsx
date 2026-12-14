@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import {
   PRESET_LOCATIONS,
+  samePlace,
   getCurrentLocation,
   placeToLocation,
   reverseGeocode,
@@ -12,6 +13,7 @@ import type { Location } from '../lib/types'
 interface Props {
   location: Location
   onChange: (location: Location) => void
+  favorites?: Location[]
   /** Injected in tests. */
   search?: (query: string, near: { latitude: number; longitude: number }) => Promise<Place[]>
   resolve?: (place: Place) => Promise<Location>
@@ -29,13 +31,13 @@ async function locateAndName(): Promise<Location> {
 const defaultSearch = (q: string, near: { latitude: number; longitude: number }) => searchPlaces(q, near)
 const defaultResolve = (p: Place) => placeToLocation(p)
 
-const samePlace = (a: Location, b: Location) => a.latitude === b.latitude && a.longitude === b.longitude
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent'
 
 export function LocationPicker({
   location,
   onChange,
+  favorites = [],
   search = defaultSearch,
   resolve = defaultResolve,
   locate = locateAndName,
@@ -153,6 +155,18 @@ export function LocationPicker({
           </div>
 
           {error && <p className="text-sm text-accent">{error}</p>}
+
+          {favorites.length > 0 && (
+            <div>
+              <p className="text-sm text-muted">Đã lưu</p>
+              {favorites.map((place) => (
+                <button key={`${place.latitude},${place.longitude}`} type="button" disabled={!!busy} onClick={() => finish(place)}
+                  className={`block w-full break-words py-2 text-left text-accent hover:underline ${focusRing}`}>
+                  {place.name}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div>
             <p className="text-sm text-muted">Hoặc chọn nhanh</p>

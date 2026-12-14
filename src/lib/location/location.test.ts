@@ -1,4 +1,4 @@
-import { PRESET_LOCATIONS, getCurrentLocation, loadSavedLocation, placeToLocation, reverseGeocode, saveLocation, searchPlaces, STORAGE_KEY } from '.'
+import { loadFavorites, saveFavorites, PRESET_LOCATIONS, getCurrentLocation, loadSavedLocation, placeToLocation, reverseGeocode, saveLocation, searchPlaces, STORAGE_KEY } from '.'
 import type { Location } from '../types'
 
 describe('PRESET_LOCATIONS', () => {
@@ -164,6 +164,16 @@ describe('saved location', () => {
     }
   }
   const loc: Location = PRESET_LOCATIONS[3]
+
+  it('keeps favorites separate from the active place and skips invalid zones', () => {
+    const s = memoryStorage()
+    saveLocation(loc, s)
+    expect(saveFavorites([PRESET_LOCATIONS[1], { ...loc, timezone: 'Invalid/Zone' }], s)).toBe(true)
+    expect(loadFavorites(s)).toEqual([PRESET_LOCATIONS[1]])
+    saveFavorites([], s)
+    expect(loadFavorites(s)).toEqual([])
+    expect(loadSavedLocation(s)).toEqual(loc)
+  })
 
   it('round-trips through storage', () => {
     const s = memoryStorage()

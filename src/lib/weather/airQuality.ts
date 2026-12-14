@@ -1,4 +1,4 @@
-import { fetchWeather } from './fetchWeather'
+import { fetchWeather, weatherUpdate } from './fetchWeather'
 /**
  * Air quality from Open-Meteo's air-quality API (free, no key) for the exact
  * coordinates: the reading now and the worst hour of the night.
@@ -73,5 +73,5 @@ export async function fetchAirQuality(
     const r = reading(sec, h.us_aqi[i], h.pm2_5[i], h.pm10[i])
     if (r && (!nightWorst || r.usAqi > nightWorst.usAqi)) nightWorst = r
   })
-  return { current, nightWorst }
+  return { current, nightWorst, update: weatherUpdate(res) }
 }

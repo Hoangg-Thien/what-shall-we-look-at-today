@@ -64,3 +64,12 @@ export function deviceTimeZone(): string {
     return 'Asia/Ho_Chi_Minh'
   }
 }
+
+export function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}

@@ -1,5 +1,6 @@
-import { clarityScore, fetchCloudForecast, findBestWindow, buildForecastUrl } from './openMeteo'
-import { mockLocation, mockNight } from '../mocks'
+import { forecastNights } from './planner'
+import { viewingScore, clarityScore, fetchCloudForecast, findBestWindow, buildForecastUrl } from './openMeteo'
+import { mockMoon, mockLocation, mockNight } from '../mocks'
 import type { CloudHour } from '../types'
 
 const clear = {
@@ -44,6 +45,14 @@ function h(hourUtc: number, score: number): CloudHour {
   // `clear` includes precipitationProbability: 0.
   return { ...clear, time: new Date(Date.UTC(2026, 11, 14, hourUtc)), score }
 }
+
+it('scores rain and moonlight only while the Moon is up and distinguishes missing data', () => {
+  const full = { ...mockMoon, illumination: 1 }
+  expect(viewingScore([], mockNight, full)).toBeNull()
+  expect(viewingScore([h(12, 100)], mockNight, full)).toBe(70)
+  expect(viewingScore([h(16, 100)], mockNight, full)).toBe(100)
+  expect(viewingScore([{ ...h(16, 100), precipitationProbability: 80 }], mockNight, full)).toBe(20)
+})
 
 describe('findBestWindow', () => {
   it('picks the longest run of good hours', () => {
@@ -98,6 +107,16 @@ describe('fetchCloudForecast', () => {
       return { ok, status: ok ? 200 : 400, json: async () => response } as Response
     })
   }
+
+  it('requests seven nights once including the final morning, without reusing missing hours', async () => {
+    const fetchImpl = fakeFetch(body)
+    const week = await forecastNights(mockLocation, '2026-12-14', 7, fetchImpl)
+    expect(fetchImpl).toHaveBeenCalledOnce()
+    expect(new URL(fetchImpl.mock.calls[0][0]).searchParams.get('end_date')).toBe('2026-12-21')
+    expect(week).toHaveLength(7)
+    expect(week[0].score).toBeGreaterThan(0)
+    expect(week[6]).toMatchObject({ date: '2026-12-20', score: null })
+  })
 
   it('asks Open-Meteo for hourly cloud layers for the night’s dates', () => {
     const url = new URL(buildForecastUrl(mockLocation, mockNight))

@@ -1,10 +1,11 @@
-import { fetchWeather } from './fetchWeather'
+import { fetchWeather, weatherUpdate } from './fetchWeather'
 /**
  * Hourly cloud forecast from Open-Meteo (free, no key) and a 0–100 "clear
  * sky" score for each hour of the night.
  */
+import { upInterval } from '../summary'
 import { addDays } from '../time'
-import type { CloudForecast, CloudHour, Location, NightWindow, ViewingWindow } from '../types'
+import type { CloudForecast, CloudHour, Location, MoonInfo, NightWindow, ViewingWindow } from '../types'
 
 const HOURLY = [
   'cloud_cover',
@@ -23,7 +24,7 @@ export const GOOD_SCORE = 60
 /** Hours with at least this chance of rain are never "good". */
 export const RAIN_LIKELY = 50
 
-const isGood = (h: CloudHour) => h.score >= GOOD_SCORE && h.precipitationProbability < RAIN_LIKELY
+export const isGood = (h: CloudHour) => h.score >= GOOD_SCORE && h.precipitationProbability < RAIN_LIKELY
 
 type Conditions = Omit<CloudHour, 'time' | 'score' | 'precipitationProbability'>
 
@@ -78,7 +79,7 @@ export function findBestWindow(hours: CloudHour[]): ViewingWindow | null {
   }
 }
 
-export function buildForecastUrl(location: Location, night: NightWindow): string {
+export function buildForecastUrl(location: Location, night: NightWindow, last = night): string {
   const params = new URLSearchParams({
     latitude: String(location.latitude),
     longitude: String(location.longitude),
@@ -87,7 +88,7 @@ export function buildForecastUrl(location: Location, night: NightWindow): string
     timezone: 'auto',
     timeformat: 'unixtime',
     start_date: night.date,
-    end_date: addDays(night.date, 1),
+    end_date: addDays(last.date, 1),
   })
   return `https://api.open-meteo.com/v1/forecast?${params}`
 }
@@ -107,16 +108,30 @@ export async function fetchCloudForecast(
   night: NightWindow,
   fetchImpl: (url: string) => Promise<Response> = fetchWeather,
 ): Promise<CloudForecast> {
+  return (await fetchCloudForecasts(location, [night], fetchImpl))[0]
+}
+
+export async function fetchCloudForecasts(
+  location: Location,
+  nights: NightWindow[],
+  fetchImpl: (url: string) => Promise<Response> = fetchWeather,
+): Promise<CloudForecast[]> {
+  if (!nights.length) return []
   let res: Response
   try {
-    res = await fetchImpl(buildForecastUrl(location, night))
+    res = await fetchImpl(buildForecastUrl(location, nights[0], nights.at(-1)))
   } catch {
     throw new Error('Không tải được dự báo mây. Kiểm tra kết nối mạng.')
   }
   // Open-Meteo answers 400 for dates outside its ~16-day forecast range.
   if (res.status === 400) throw new Error('Dự báo mây chỉ có cho khoảng 2 tuần tới.')
   if (!res.ok) throw new Error(`Không tải được dự báo mây (lỗi ${res.status}).`)
-  const { hourly, current } = (await res.json()) as OpenMeteoResponse
+  const data = (await res.json()) as OpenMeteoResponse
+  const update = weatherUpdate(res)
+  return nights.map((night) => ({ ...forecastForNight(data, night), update }))
+}
+
+function forecastForNight({ hourly, current }: OpenMeteoResponse, night: NightWindow): CloudForecast {
 
   const start = night.darkStart.getTime()
   const end = night.darkEnd.getTime()
@@ -146,4 +161,21 @@ export async function fetchCloudForecast(
     bestWindow: findBestWindow(hours),
     current: current && current.cloud_cover != null ? { time: new Date(current.time * 1000), cloudCover: current.cloud_cover } : null,
   }
+}
+
+// Average over actual darkness, including partial hours at dusk and dawn.
+export function viewingScore(hours: CloudHour[], night: NightWindow, moon: MoonInfo): number | null {
+  const up = upInterval(moon.rise, moon.set, moon.peak.altitude, night.darkStart, night.darkEnd)
+  let total = 0
+  let duration = 0
+  for (const hour of hours) {
+    const start = Math.max(+hour.time, +night.darkStart)
+    const end = Math.min(+hour.time + HOUR, +night.darkEnd)
+    if (start >= end) continue
+    const moonlit = up ? Math.max(0, Math.min(end, +up.end) - Math.max(start, +up.start)) : 0
+    const dryScore = hour.score * (1 - hour.precipitationProbability / 100)
+    total += dryScore * (end - start - 0.3 * moon.illumination * moonlit)
+    duration += end - start
+  }
+  return duration ? Math.round(total / duration) : null
 }

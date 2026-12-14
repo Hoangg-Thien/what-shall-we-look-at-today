@@ -1,3 +1,4 @@
+import { WeatherStamp } from './WeatherStamp'
 import { formatTime } from '../lib/format'
 import type { AirQuality, AirQualityLevel } from '../lib/types'
 
@@ -87,6 +88,7 @@ export function AirQualityCard({ air, loading, error, timeZone, showCurrent }: P
           )}
         </>
       )}
+      <WeatherStamp update={air?.update} timeZone={timeZone} />
     </section>
   )
 }

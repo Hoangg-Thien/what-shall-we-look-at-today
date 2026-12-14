@@ -4,6 +4,7 @@ import { CloudTimeline } from './components/CloudTimeline'
 import { EventList } from './components/EventList'
 import { LocationPicker } from './components/LocationPicker'
 import { IssCard } from './components/IssCard'
+import { NightPlanner } from './components/NightPlanner'
 import { MilkyWayCard } from './components/MilkyWayCard'
 import { MoonCard } from './components/MoonCard'
 import { ShareButton } from './components/ShareButton'
@@ -15,14 +16,14 @@ import { getUpcomingEvents } from './lib/astro/events'
 import { fetchIssTle, getIssInfo } from './lib/astro/iss'
 import { getMilkyWay } from './lib/astro/milkyWay'
 import { getMoonInfo, getNightWindow, getPlanetsTonight } from './lib/astro/sky'
-import { DEFAULT_LOCATION, loadSavedLocation, saveLocation } from './lib/location'
+import { DEFAULT_LOCATION, loadFavorites, loadSavedLocation, saveLocation } from './lib/location'
 import { encodeShare, decodeShare } from './lib/shareLink'
 import { summarizeTonight, tonightDate } from './lib/summary'
-import { zonedTimeToUtc } from './lib/time'
+import { addDays, zonedTimeToUtc } from './lib/time'
 import { formatDate } from './lib/format'
 import type { Location } from './lib/types'
 import { fetchAirQuality } from './lib/weather/airQuality'
-import { fetchCloudForecast } from './lib/weather/openMeteo'
+import { forecastNights } from './lib/weather/planner'
 
 /** Drop the shared-link query once the user changes the view, so a reload shows what they chose. */
 function clearShareQuery() {
@@ -32,25 +33,34 @@ function clearShareQuery() {
 export default function App() {
   const [shared] = useState(() => decodeShare(window.location.search))
   const [location, setLocation] = useState<Location>(() => shared.location ?? loadSavedLocation() ?? DEFAULT_LOCATION)
+  const [favorites, setFavorites] = useState(loadFavorites)
   const [now] = useState(() => new Date())
   const [date, setDate] = useState(() => shared.date ?? tonightDate(now, location.timezone))
   const tz = location.timezone
-  const isTonight = date === tonightDate(now, tz)
+  const tonight = tonightDate(now, tz)
+  const isTonight = date === tonight
 
   const sky = useMemo(() => {
     const night = getNightWindow(location, date)
     return { night, planets: getPlanetsTonight(location, night), moon: getMoonInfo(location, night) }
   }, [location, date])
-  const milkyWay = useMemo(() => getMilkyWay(location, sky.night), [location, sky.night])
 
   const events = useMemo(() => getUpcomingEvents(location, zonedTimeToUtc(date, 0, tz)), [location, date, tz])
 
-  const placeKey = `${location.latitude},${location.longitude},${date}`
-  const clouds = useKeyedAsync(`clouds:${placeKey}`, () => fetchCloudForecast(location, sky.night))
+  const site = JSON.stringify([location.latitude, location.longitude, location.elevation, tz])
+  const placeKey = site + date
+  const week = useKeyedAsync(site + tonight, () => forecastNights(location, tonight, 7))
+  const inWeek = date >= tonight && date <= addDays(tonight, 6)
+  const extra = useKeyedAsync(inWeek ? '' : placeKey, async () =>
+    inWeek ? null : (await forecastNights(location, date, 1, fetch))[0])
+  const selected = inWeek ? week.value?.find((day) => day.date === date) ?? null : extra.value
+  const hours = selected?.forecast.hours
+  const milkyWay = useMemo(() => getMilkyWay(location, sky.night, hours), [location, sky.night, hours])
+  const clouds = inWeek ? week : extra
   const air = useKeyedAsync(`air:${placeKey}`, () => fetchAirQuality(location, sky.night))
   const iss = useKeyedAsync(`iss:${placeKey}`, async () => getIssInfo(await fetchIssTle(), location, sky.night))
 
-  const summary = summarizeTonight({ ...sky, forecast: clouds.value, timeZone: tz, events })
+  const summary = summarizeTonight({ ...sky, forecast: selected?.forecast ?? null, timeZone: tz, events })
   // "Now" for the chosen night: the real time tonight, else that evening.
   const reference = isTonight ? now : zonedTimeToUtc(date, 18, tz)
   const visible = sky.planets.filter((p) => p.visible)
@@ -73,7 +83,7 @@ export default function App() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-5 sm:px-8">
       <header className="relative flex items-start justify-between gap-3">
-        <LocationPicker location={location} onChange={changeLocation} />
+        <LocationPicker favorites={favorites} location={location} onChange={changeLocation} />
         <div className="flex shrink-0 flex-col items-end gap-2">
           <ShareButton url={shareUrl} title="Tối nay ngắm gì?" text={shareText} />
           <label className="flex items-center gap-2">
@@ -91,9 +101,12 @@ export default function App() {
       <main className="mt-8 space-y-10">
         <TonightSummary summary={summary} night={sky.night} timeZone={tz} pending={clouds.loading} />
 
+        <NightPlanner location={location} date={date} selected={selected} week={week.value} error={week.error}
+          favorites={favorites} onFavorites={setFavorites} onLocation={changeLocation} onDate={changeDate} />
+
         <div className="grid gap-4 sm:grid-cols-5">
           <div className="sm:col-span-3">
-            <CloudTimeline forecast={clouds.value} loading={clouds.loading} error={clouds.error} timeZone={tz} showCurrent={isTonight} />
+            <CloudTimeline forecast={selected?.forecast ?? null} loading={clouds.loading} error={clouds.error} timeZone={tz} showCurrent={isTonight} />
           </div>
           <div className="sm:col-span-2">
             <AirQualityCard air={air.value} loading={air.loading} error={air.error} timeZone={tz} showCurrent={isTonight} />
@@ -117,8 +130,8 @@ export default function App() {
         </section>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <MoonCard moon={sky.moon} timeZone={tz} />
-          <MilkyWayCard info={milkyWay} timeZone={tz} />
+          <MoonCard night={sky.night} moon={sky.moon} timeZone={tz} />
+          <MilkyWayCard dark={sky.night.isAstronomicallyDark} loading={clouds.loading} info={milkyWay} timeZone={tz} />
           <div className="sm:col-span-2">
             <IssCard info={iss.value} loading={iss.loading} error={iss.error} timeZone={tz} />
           </div>

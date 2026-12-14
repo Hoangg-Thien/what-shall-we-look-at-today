@@ -1,3 +1,4 @@
+import { WeatherStamp } from './WeatherStamp'
 import { formatTime } from '../lib/format'
 import { cloudVerdict } from '../lib/summary'
 import type { CloudForecast } from '../lib/types'
@@ -25,7 +26,7 @@ export function CloudTimeline({ forecast, loading, error, timeZone, showCurrent 
   return (
     <section aria-labelledby="clouds-title" className="rounded-2xl border border-line bg-panel/80 p-5">
       <h2 id="clouds-title" className="text-sm text-muted">
-        Mây đêm nay
+        Mây {showCurrent ? 'đêm nay' : 'đêm đó'}
       </h2>
 
       {loading && (
@@ -88,6 +89,7 @@ export function CloudTimeline({ forecast, loading, error, timeZone, showCurrent 
           </p>
         </>
       )}
+      <WeatherStamp update={forecast?.update} timeZone={timeZone} />
     </section>
   )
 }

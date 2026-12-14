@@ -100,6 +100,9 @@ export type PlanetWhen = 'night' | 'evening-twilight' | 'morning-twilight'
 /** Degrees above the horizon a planet must reach in the dark window to count as visible. */
 export const MIN_VISIBLE_ALTITUDE = 10
 
+/** Illumination above which moonlight can wash out the Milky Way. */
+export const BRIGHT_MOON = 0.25
+
 /** The bright core of the Milky Way (galactic centre, in Sagittarius) tonight. */
 export interface MilkyWayInfo {
   /** Time inside the dark window when the core is at least MIN_VISIBLE_ALTITUDE high, or null. */
@@ -111,6 +114,8 @@ export interface MilkyWayInfo {
    * horizon: the time to go out. Null when the Moon spoils all of it.
    */
   moonFree: { start: Date; end: Date } | null
+  /** Best continuous stretch with a clear forecast, or null if none. */
+  photo?: { start: Date; end: Date; peak: SkyPosition } | null
   /** When `window` is null: the next night (YYYY-MM-DD) it can be seen, within a year. */
   nextVisibleDate: string | null
 }
@@ -242,7 +247,13 @@ export interface ViewingWindow {
   averageScore: number
 }
 
+export interface WeatherUpdate {
+  fetchedAt: Date | null
+  cached: boolean
+}
+
 export interface CloudForecast {
+  update?: WeatherUpdate
   /** Hours overlapping the night's dark window, in time order. */
   hours: CloudHour[]
   /** Best stretch of the night, or null when no hour is good enough. */
@@ -265,8 +276,15 @@ export interface AirQualityReading {
 }
 
 export interface AirQuality {
+  update?: WeatherUpdate
   /** Right now, or null if not reported. */
   current: AirQualityReading | null
   /** Worst hour inside the night's dark window, or null if the night is outside the forecast. */
   nightWorst: AirQualityReading | null
+}
+
+export interface NightForecast {
+  date: string
+  forecast: CloudForecast
+  score: number | null
 }
