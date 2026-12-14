@@ -23,7 +23,7 @@ function facts(e: SkyEvent): string | null {
   }
 }
 
-/** Marks for event kinds; simple shapes so they read at a glance in red. */
+/** Marks for event kinds: simple shapes that read at a glance. */
 function Mark({ kind }: { kind: SkyEvent['kind'] }) {
   const common = 'h-4 w-4 shrink-0'
   switch (kind) {

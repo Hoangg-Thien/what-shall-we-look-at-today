@@ -5,11 +5,9 @@ import { EventList } from './components/EventList'
 import { LocationPicker } from './components/LocationPicker'
 import { MoonCard } from './components/MoonCard'
 import { HiddenPlanets, PlanetCard } from './components/PlanetCard'
-import { RedModeToggle } from './components/RedModeToggle'
 import { TonightSummary } from './components/TonightSummary'
 import { VisibilityTimeline } from './components/VisibilityTimeline'
 import { useKeyedAsync } from './hooks/useKeyedAsync'
-import { useRedMode } from './hooks/useRedMode'
 import { getUpcomingEvents } from './lib/astro/events'
 import { getMoonInfo, getNightWindow, getPlanetsTonight } from './lib/astro/sky'
 import { DEFAULT_LOCATION, loadSavedLocation, saveLocation } from './lib/location'
@@ -23,7 +21,6 @@ export default function App() {
   const [location, setLocation] = useState<Location>(() => loadSavedLocation() ?? DEFAULT_LOCATION)
   const [now] = useState(() => new Date())
   const [date, setDate] = useState(() => tonightDate(now, location.timezone))
-  const [redMode, toggleRedMode] = useRedMode()
   const tz = location.timezone
   const isTonight = date === tonightDate(now, tz)
 
@@ -53,9 +50,8 @@ export default function App() {
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-5 sm:px-8">
       <header className="relative flex items-start justify-between gap-3">
         <LocationPicker location={location} onChange={changeLocation} />
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <RedModeToggle on={redMode} onToggle={toggleRedMode} />
-          <label className="flex items-center gap-2">
+        <div className="shrink-0">
+          <label className="flex flex-col items-end gap-1">
             <span className="text-sm text-muted">Đêm</span>
             <input
               type="date"

@@ -38,10 +38,8 @@ Before opening a PR, `npm test && npm run lint && npm run build` must all pass.
   explicit `timeZone` — the device zone may differ from the location's.
 - **Colour tokens only.** Use the Tailwind colours in `tailwind.config.js`
   (`night`, `panel`, `raised`, `line`, `ink`, `muted`, `faint`, `accent`,
-  `glow`, `cloud`) and the `--aqi-*` variables. They are CSS variables with two
-  themes in `src/styles/index.css`: night blue (default) and red mode
-  (`data-theme="red"` on `<html>`), which must stay all-red. A raw colour
-  breaks red mode.
+  `glow`, `cloud`) and the `--aqi-*` variables, all defined as CSS variables
+  in `src/styles/index.css`. No raw colours in components.
 - **Mobile first.** Design for 360 px wide, then widen.
 - Tests sit next to the code: `foo.ts` → `foo.test.ts`. Component tests use
   `// @vitest-environment jsdom` at the top of the file.
@@ -63,7 +61,7 @@ Before opening a PR, `npm test && npm run lint && npm run build` must all pass.
 | `src/lib/weather/airQuality.ts` | air quality | `fetchAirQuality(location, night, fetchImpl = fetch): Promise<AirQuality>`<br>`aqiLevel(usAqi)` |
 | `src/lib/summary.ts` | plain-language verdicts | `summarizeTonight`, `cloudVerdict`, `tonightDate`, `upInterval` |
 | `src/lib/location/*` | where the user is | `PRESET_LOCATIONS`, `getCurrentLocation()`, `searchPlaces(query, near?, fetchImpl)`, `placeToLocation(place, fetchImpl)`, `reverseGeocode(lat, lon, fetchImpl)`, `loadSavedLocation()`, `saveLocation(location)` |
-| `src/components/*` | UI pieces | `LocationPicker`, `RedModeToggle`, `TonightSummary`, `CloudTimeline` (cloud card), `AirQualityCard`, `VisibilityTimeline`, `PlanetCard`, `MoonCard`, `EventList` |
+| `src/components/*` | UI pieces | `LocationPicker`, `TonightSummary`, `CloudTimeline` (cloud card), `AirQualityCard`, `VisibilityTimeline`, `PlanetCard`, `MoonCard`, `EventList` |
 | `src/App.tsx` | wiring | — |
 
 Astronomy comes from `astronomy-engine`. Clouds and air quality come from

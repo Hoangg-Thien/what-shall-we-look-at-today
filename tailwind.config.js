@@ -1,7 +1,6 @@
 /** @type {import('tailwindcss').Config} */
-// Colours are CSS variables (src/styles/index.css) so the whole UI can switch
-// between the default night-blue theme and red mode, which keeps the eyes
-// dark-adapted outdoors. Always use these tokens, never raw colours.
+// Colours are CSS variables defined in src/styles/index.css. Always use these
+// tokens, never raw colours, so the palette stays in one place.
 const v = (name) => `rgb(var(--c-${name}) / <alpha-value>)`
 
 export default {

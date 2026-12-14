@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Night blue: readable indoors, starlight gold for what to look at. */
+/* Night blue, with starlight gold for what to look at. */
 :root {
   color-scheme: dark;
   --c-night: 9 17 34;
@@ -22,27 +22,6 @@
   --aqi-very-unhealthy: #a970d1;
   --aqi-hazardous: #9b3d55;
   --star: 236 230 216;
-}
-
-/* Red mode: everything a dim red, so the screen does not ruin night vision. */
-[data-theme='red'] {
-  --c-night: 10 5 5;
-  --c-panel: 20 9 9;
-  --c-raised: 30 13 12;
-  --c-line: 48 21 19;
-  --c-ink: 227 162 154;
-  --c-muted: 164 100 92;
-  --c-faint: 107 58 53;
-  --c-accent: 217 83 79;
-  --c-glow: 255 122 110;
-  --c-cloud: 150 82 76;
-  --aqi-good: #5a2420;
-  --aqi-moderate: #7d302a;
-  --aqi-sensitive: #a33b33;
-  --aqi-unhealthy: #c9463d;
-  --aqi-very-unhealthy: #e85a4f;
-  --aqi-hazardous: #ff7a6e;
-  --star: 164 100 92;
 }
 
 html,
@@ -88,14 +67,8 @@ input[type='date']::-webkit-calendar-picker-indicator {
   filter: invert(0.75);
 }
 
-[data-theme='red'] input[type='date']::-webkit-calendar-picker-indicator {
-  filter: invert(55%) sepia(60%) saturate(500%) hue-rotate(320deg);
-}
 
 input[type='search']::-webkit-search-cancel-button {
   filter: invert(0.7);
 }
 
-[data-theme='red'] input[type='search']::-webkit-search-cancel-button {
-  filter: invert(55%) sepia(60%) saturate(500%) hue-rotate(320deg);
-}
