@@ -24,7 +24,7 @@ export interface Location {
   /** IANA time zone, e.g. "Asia/Ho_Chi_Minh". */
   timezone: string
   /** How the location was chosen. */
-  source: 'gps' | 'search' | 'preset'
+  source: 'gps' | 'search' | 'preset' | 'link'
   /** Extra context shown under the name, e.g. "Lâm Đồng, Việt Nam". */
   detail?: string
 }

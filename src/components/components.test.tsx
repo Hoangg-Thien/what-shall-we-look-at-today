@@ -7,6 +7,7 @@ import { EventList } from './EventList'
 import { LocationPicker } from './LocationPicker'
 import { MoonCard } from './MoonCard'
 import { PlanetCard } from './PlanetCard'
+import { ShareButton } from './ShareButton'
 import { TonightSummary } from './TonightSummary'
 import { mockAirQuality, mockCloudForecast, mockEvents, mockLocation, mockMoon, mockNight, mockPlanets } from '../lib/mocks'
 import { summarizeTonight } from '../lib/summary'
@@ -165,5 +166,32 @@ describe('LocationPicker', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Dùng vị trí hiện tại (GPS)' }))
     })
     expect(screen.getByText('Bạn chưa cho phép truy cập vị trí.')).toBeInTheDocument()
+  })
+})
+
+describe('ShareButton', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses the system share sheet when there is one', async () => {
+    const share = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { ...navigator, share })
+    render(<ShareButton url="https://x.test/?lat=1" title="Tối nay ngắm gì?" text="Đêm 14/12 ở Đà Lạt" />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Chia sẻ' }))
+    })
+    expect(share).toHaveBeenCalledWith({ url: 'https://x.test/?lat=1', title: 'Tối nay ngắm gì?', text: 'Đêm 14/12 ở Đà Lạt' })
+  })
+
+  it('copies the link otherwise and says so', async () => {
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } })
+    render(<ShareButton url="https://x.test/?lat=1" title="t" text="x" />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Chia sẻ' }))
+    })
+    expect(writeText).toHaveBeenCalledWith('https://x.test/?lat=1')
+    expect(screen.getByRole('status')).toHaveTextContent('Đã sao chép link')
   })
 })

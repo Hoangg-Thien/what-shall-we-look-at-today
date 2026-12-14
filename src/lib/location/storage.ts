@@ -19,7 +19,7 @@ function isLocation(v: unknown): v is Location {
     typeof l.longitude === 'number' &&
     typeof l.elevation === 'number' &&
     typeof l.timezone === 'string' &&
-    (l.source === 'gps' || l.source === 'search' || l.source === 'preset')
+    (l.source === 'gps' || l.source === 'search' || l.source === 'preset' || l.source === 'link')
   )
 }
 
