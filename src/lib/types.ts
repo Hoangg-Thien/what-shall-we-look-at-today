@@ -100,6 +100,21 @@ export type PlanetWhen = 'night' | 'evening-twilight' | 'morning-twilight'
 /** Degrees above the horizon a planet must reach in the dark window to count as visible. */
 export const MIN_VISIBLE_ALTITUDE = 10
 
+/** The bright core of the Milky Way (galactic centre, in Sagittarius) tonight. */
+export interface MilkyWayInfo {
+  /** Time inside the dark window when the core is at least MIN_VISIBLE_ALTITUDE high, or null. */
+  window: { start: Date; end: Date } | null
+  /** Highest point inside the dark window. */
+  peak: SkyPosition
+  /**
+   * Longest part of `window` without a bright Moon (over 25% lit) above the
+   * horizon: the time to go out. Null when the Moon spoils all of it.
+   */
+  moonFree: { start: Date; end: Date } | null
+  /** When `window` is null: the next night (YYYY-MM-DD) it can be seen, within a year. */
+  nextVisibleDate: string | null
+}
+
 export type MoonPhaseName =
   | 'new'
   | 'waxing-crescent'

@@ -77,7 +77,7 @@ export function getNightWindow(location: Location, date: string): NightWindow {
   return { date, sunset, sunrise, darkStart, darkEnd, isAstronomicallyDark: false }
 }
 
-function positionAt(body: Body, time: Date, obs: Observer): SkyPosition {
+export function positionAt(body: Body, time: Date, obs: Observer): SkyPosition {
   const eq = Equator(body, time, obs, true, true)
   const hor = Horizon(time, obs, eq.ra, eq.dec, 'normal')
   return { time, altitude: hor.altitude, azimuth: hor.azimuth }

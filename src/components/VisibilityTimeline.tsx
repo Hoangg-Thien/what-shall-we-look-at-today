@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { formatTime } from '../lib/format'
 import { upInterval } from '../lib/summary'
-import type { MoonInfo, NightWindow, PlanetVisibility } from '../lib/types'
+import type { MilkyWayInfo, MoonInfo, NightWindow, PlanetVisibility } from '../lib/types'
 
 interface Props {
   night: NightWindow
   moon: MoonInfo
   planets: PlanetVisibility[]
+  milkyWay?: MilkyWayInfo
   timeZone: string
   now?: Date
 }
@@ -19,7 +20,7 @@ type Frame = { darkStart: number; darkEnd: number; now: number | null }
  * The night from sunset to sunrise as one strip, with a row for the Moon and
  * each planet showing when it is above the horizon and when it is highest.
  */
-export function VisibilityTimeline({ night, moon, planets, timeZone, now }: Props) {
+export function VisibilityTimeline({ night, moon, planets, milkyWay, timeZone, now }: Props) {
   const from = night.sunset ?? new Date(night.darkStart.getTime() - HOUR)
   const to = night.sunrise ?? new Date(night.darkEnd.getTime() + HOUR)
   const span = to.getTime() - from.getTime()
@@ -49,6 +50,9 @@ export function VisibilityTimeline({ night, moon, planets, timeZone, now }: Prop
       peak: p.visible ? p.peak : null,
       strong: p.visible,
     })),
+    ...(milkyWay?.window
+      ? [{ key: 'milky-way', name: 'Ngân Hà', interval: milkyWay.window, peak: milkyWay.peak, strong: true }]
+      : []),
   ].filter((r) => r.interval)
 
   return (

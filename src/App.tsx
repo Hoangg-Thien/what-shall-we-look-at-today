@@ -3,6 +3,7 @@ import { AirQualityCard } from './components/AirQualityCard'
 import { CloudTimeline } from './components/CloudTimeline'
 import { EventList } from './components/EventList'
 import { LocationPicker } from './components/LocationPicker'
+import { MilkyWayCard } from './components/MilkyWayCard'
 import { MoonCard } from './components/MoonCard'
 import { ShareButton } from './components/ShareButton'
 import { HiddenPlanets, PlanetCard } from './components/PlanetCard'
@@ -10,6 +11,7 @@ import { TonightSummary } from './components/TonightSummary'
 import { VisibilityTimeline } from './components/VisibilityTimeline'
 import { useKeyedAsync } from './hooks/useKeyedAsync'
 import { getUpcomingEvents } from './lib/astro/events'
+import { getMilkyWay } from './lib/astro/milkyWay'
 import { getMoonInfo, getNightWindow, getPlanetsTonight } from './lib/astro/sky'
 import { DEFAULT_LOCATION, loadSavedLocation, saveLocation } from './lib/location'
 import { encodeShare, decodeShare } from './lib/shareLink'
@@ -37,6 +39,7 @@ export default function App() {
     const night = getNightWindow(location, date)
     return { night, planets: getPlanetsTonight(location, night), moon: getMoonInfo(location, night) }
   }, [location, date])
+  const milkyWay = useMemo(() => getMilkyWay(location, sky.night), [location, sky.night])
 
   const events = useMemo(() => getUpcomingEvents(location, zonedTimeToUtc(date, 0, tz)), [location, date, tz])
 
@@ -94,7 +97,7 @@ export default function App() {
           </div>
         </div>
 
-        <VisibilityTimeline night={sky.night} moon={sky.moon} planets={sky.planets} timeZone={tz} now={now} />
+        <VisibilityTimeline night={sky.night} moon={sky.moon} planets={sky.planets} milkyWay={milkyWay} timeZone={tz} now={now} />
 
         <section aria-labelledby="planets-title">
           <h2 id="planets-title" className="font-display text-2xl text-ink">
@@ -110,7 +113,10 @@ export default function App() {
           </div>
         </section>
 
-        <MoonCard moon={sky.moon} timeZone={tz} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <MoonCard moon={sky.moon} timeZone={tz} />
+          <MilkyWayCard info={milkyWay} timeZone={tz} />
+        </div>
 
         <EventList events={events} timeZone={tz} now={reference} night={sky.night} nightLabel={isTonight ? 'Đêm nay' : 'Đêm đang xem'} />
       </main>
