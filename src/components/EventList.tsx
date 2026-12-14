@@ -1,11 +1,16 @@
 import { formatDate, formatPercent, formatTime } from '../lib/format'
-import type { SkyEvent } from '../lib/types'
+import { isDuringNight } from '../lib/summary'
+import type { NightWindow, SkyEvent } from '../lib/types'
 
 interface Props {
   events: SkyEvent[]
   timeZone: string
   /** Events before this instant are shown as "just peaked". */
   now: Date
+  /** The night being viewed: its events get a tag. */
+  night?: NightWindow
+  /** Tag text, e.g. "Đêm nay" or "Đêm đang xem". */
+  nightLabel?: string
 }
 
 function facts(e: SkyEvent): string | null {
@@ -40,7 +45,7 @@ function Mark({ kind }: { kind: SkyEvent['kind'] }) {
   }
 }
 
-export function EventList({ events, timeZone, now }: Props) {
+export function EventList({ events, timeZone, now, night, nightLabel = 'Đêm nay' }: Props) {
   return (
     <section aria-labelledby="events-title">
       <h2 id="events-title" className="font-display text-2xl text-ink">
@@ -53,8 +58,12 @@ export function EventList({ events, timeZone, now }: Props) {
           {events.map((e) => {
             const past = e.time < now
             const extra = facts(e)
+            const onNight = !!night && isDuringNight(e, night, timeZone)
             return (
-              <li key={e.id} className="grid grid-cols-[5.5rem_1fr] gap-3 border-t border-line py-3">
+              <li
+                key={e.id}
+                className={`grid grid-cols-[5.5rem_1fr] gap-3 border-t border-line py-3 ${onNight ? '-mx-3 rounded-xl border-transparent bg-accent/10 px-3' : ''}`}
+              >
                 <div className="tabular-nums">
                   <div className="whitespace-nowrap text-ink">{formatDate(e.time, timeZone)}</div>
                   <div className="text-sm text-muted">{formatTime(e.time, timeZone)}</div>
@@ -64,6 +73,9 @@ export function EventList({ events, timeZone, now }: Props) {
                     <Mark kind={e.kind} />
                     <span>{e.title}</span>
                   </h3>
+                  {onNight && (
+                    <span className="mt-1 inline-block rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-night">{nightLabel}</span>
+                  )}
                   {past && <p className="mt-0.5 text-sm text-accent">Vừa qua đỉnh, đêm nay vẫn còn sao băng.</p>}
                   <p className="mt-0.5 text-sm text-muted">{e.description}</p>
                   {extra && <p className="mt-0.5 text-sm text-ink">{extra}</p>}

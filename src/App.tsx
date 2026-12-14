@@ -35,7 +35,7 @@ export default function App() {
   const clouds = useKeyedAsync(`clouds:${placeKey}`, () => fetchCloudForecast(location, sky.night))
   const air = useKeyedAsync(`air:${placeKey}`, () => fetchAirQuality(location, sky.night))
 
-  const summary = summarizeTonight({ ...sky, forecast: clouds.value, timeZone: tz })
+  const summary = summarizeTonight({ ...sky, forecast: clouds.value, timeZone: tz, events })
   // "Now" for the chosen night: the real time tonight, else that evening.
   const reference = isTonight ? now : zonedTimeToUtc(date, 18, tz)
   const visible = sky.planets.filter((p) => p.visible)
@@ -93,7 +93,7 @@ export default function App() {
 
         <MoonCard moon={sky.moon} timeZone={tz} />
 
-        <EventList events={events} timeZone={tz} now={reference} />
+        <EventList events={events} timeZone={tz} now={reference} night={sky.night} nightLabel={isTonight ? 'Đêm nay' : 'Đêm đang xem'} />
       </main>
 
       <footer className="mt-16 border-t border-line pt-4 text-sm text-faint">

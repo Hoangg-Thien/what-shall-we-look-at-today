@@ -1,12 +1,21 @@
 /** Plain-language summary of a night, and small helpers the UI shares. */
 import { formatPercent, formatTime } from './format'
-import { addDays, localDateString, timeZoneOffsetMs } from './time'
-import type { CloudForecast, MoonInfo, NightWindow, PlanetVisibility } from './types'
+import { addDays, localDateString, timeZoneOffsetMs, zonedTimeToUtc } from './time'
+import type { CloudForecast, MoonInfo, NightWindow, PlanetVisibility, SkyEvent } from './types'
 
 export interface TonightSummary {
   headline: string
   planets: string
   moon: string
+  /** Events falling on this night, e.g. "Đêm nay: Trăng tròn.", or null. */
+  events: string | null
+}
+
+/** True when the event's instant lies between local noon of the night's date and noon the next day. */
+export function isDuringNight(event: SkyEvent, night: NightWindow, timeZone: string): boolean {
+  const from = zonedTimeToUtc(night.date, 12, timeZone)
+  const to = zonedTimeToUtc(addDays(night.date, 1), 12, timeZone)
+  return event.time >= from && event.time < to
 }
 
 function listVi(items: string[]): string {
@@ -52,8 +61,9 @@ export function summarizeTonight(input: {
   moon: MoonInfo
   forecast: CloudForecast | null
   timeZone: string
+  events?: SkyEvent[]
 }): TonightSummary {
-  const { night, planets, moon, forecast, timeZone } = input
+  const { night, planets, moon, forecast, timeZone, events = [] } = input
   const t = (d: Date) => formatTime(d, timeZone)
 
   const overcast = !!forecast && !forecast.bestWindow && forecast.hours.length > 0
@@ -77,7 +87,13 @@ export function summarizeTonight(input: {
     planetLine = overcast ? `Nếu mây tan, sẽ thấy ${body}.` : `Thấy được ${body}.`
   }
 
-  return { headline, planets: planetLine, moon: moonLine(moon, night, timeZone) }
+  const tonight = events.filter((e) => isDuringNight(e, night, timeZone))
+  return {
+    headline,
+    planets: planetLine,
+    moon: moonLine(moon, night, timeZone),
+    events: tonight.length ? `Đêm nay: ${listVi(tonight.map((e) => e.title))}.` : null,
+  }
 }
 
 /** The night the user most likely means right now: before 06:00 it is still last night. */

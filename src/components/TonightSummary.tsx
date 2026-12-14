@@ -24,6 +24,7 @@ export function TonightSummary({ summary, night, timeZone, pending }: Props) {
       <p className="mt-4 max-w-prose text-lg leading-relaxed text-ink">
         {summary.planets} {summary.moon}
       </p>
+      {summary.events && <p className="mt-2 text-lg font-medium text-accent">{summary.events}</p>}
 
       <dl className="mt-6 grid grid-cols-[1fr_1.5fr_1fr] gap-3">
         <div>

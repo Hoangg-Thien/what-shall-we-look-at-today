@@ -113,6 +113,13 @@ describe('EventList', () => {
     expect(within(gem).getByText(/Vừa qua đỉnh/)).toBeInTheDocument()
     expect(within(items[1]).queryByText(/Vừa qua đỉnh/)).toBeNull()
   })
+
+  it('tags events that fall on the night being viewed', () => {
+    render(<EventList events={mockEvents} timeZone={tz} now={new Date('2026-12-14T05:00:00Z')} night={mockNight} nightLabel="Đêm nay" />)
+    const items = screen.getAllByRole('listitem')
+    expect(within(items[0]).getByText('Đêm nay')).toBeInTheDocument()
+    expect(within(items[1]).queryByText('Đêm nay')).toBeNull()
+  })
 })
 
 describe('LocationPicker', () => {

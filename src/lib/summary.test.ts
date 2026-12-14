@@ -1,5 +1,5 @@
-import { cloudVerdict, summarizeTonight, tonightDate, upInterval } from './summary'
-import { mockCloudForecast, mockMoon, mockNight, mockPlanets } from './mocks'
+import { cloudVerdict, isDuringNight, summarizeTonight, tonightDate, upInterval } from './summary'
+import { mockCloudForecast, mockEvents, mockMoon, mockNight, mockPlanets } from './mocks'
 
 const tz = 'Asia/Ho_Chi_Minh'
 
@@ -109,5 +109,29 @@ describe('cloudVerdict', () => {
   it('returns null without forecast hours', () => {
     expect(cloudVerdict(null)).toBeNull()
     expect(cloudVerdict({ hours: [], bestWindow: null, current: null })).toBeNull()
+  })
+})
+
+describe('isDuringNight', () => {
+  it('counts events from local noon of the night’s date to noon the next day', () => {
+    // mockNight is 2026-12-14; Geminids peak 14:00 local on the 14th, Ursids on the 22nd.
+    expect(isDuringNight(mockEvents[0], mockNight, tz)).toBe(true)
+    expect(isDuringNight(mockEvents[1], mockNight, tz)).toBe(false)
+    const lateMorning = { ...mockEvents[2], time: new Date('2026-12-15T11:30:00+07:00') }
+    const afternoon = { ...mockEvents[2], time: new Date('2026-12-15T12:30:00+07:00') }
+    expect(isDuringNight(lateMorning, mockNight, tz)).toBe(true)
+    expect(isDuringNight(afternoon, mockNight, tz)).toBe(false)
+  })
+})
+
+describe('summarizeTonight events', () => {
+  it('mentions events that fall on the night', () => {
+    const s = summarizeTonight({ night: mockNight, planets: mockPlanets, moon: mockMoon, forecast: mockCloudForecast, timeZone: tz, events: mockEvents })
+    expect(s.events).toBe('Đêm nay: Mưa sao băng Song Tử (Geminids).')
+  })
+
+  it('says nothing when no event falls on the night', () => {
+    const s = summarizeTonight({ night: mockNight, planets: mockPlanets, moon: mockMoon, forecast: null, timeZone: tz, events: mockEvents.slice(1) })
+    expect(s.events).toBeNull()
   })
 })
